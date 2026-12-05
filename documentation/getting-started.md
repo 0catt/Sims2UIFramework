@@ -1,0 +1,112 @@
+# Getting started
+
+This guide makes a small window with a text and a button. When you press the button, the text changes.
+
+## 1. Create your mod's file
+
+Make a folder for your mod and a `.lua` file inside it:
+
+```
+Documents\EA Games\The Sims 2 Legacy\Lua\MyMod\mymod.lua
+```
+
+## 2. Paste this into it
+
+```lua
+MyMod = MyMod or {}
+
+function MyMod.OpenWindow()
+    local L = Sims2UI.Layout
+    local layout = L.Window({
+        width = 400,
+        height = 220,
+        children = {
+            L.Title({ area = { 20, 16, 380, 50 }, text = "My first window" }),
+            L.Text({ id = "status", area = { 20, 60, 380, 100 }, text = "Press the button." }),
+            L.Button({ id = "hello", area = { 119, 120, 281, 148 }, text = "Say hello" }),
+        },
+    })
+
+    return Sims2UI.Open(layout, {
+        OnClick = function(window, control)
+            if control == "hello" then
+                Sims2UI.SetText(window, "status", "Hello from Lua!")
+            end
+        end,
+    })
+end
+
+RegisterCheat("mywindow", "mywindow: Opens my window.", function()
+    if not Sims2UI or not Sims2UI.Layout or not Sims2UI.Available() then
+        nUI.ShowTextNotification(1, "MyMod needs Sims2UIFramework.")
+        return
+    end
+    MyMod.OpenWindow()
+end)
+```
+
+## 3. Try it
+
+Start the game (scripts are only loaded at startup), load a lot, open the cheat console with `Ctrl + Shift + C` and type:
+
+```
+mywindow
+```
+
+## How it works
+
+### The window
+
+`L.Window` makes a window with the game's dialog background and a Close button at the bottom. `width` and `height` are its size in pixels. The game places it in the middle of the screen.
+
+### Controls
+
+Everything inside `children` is a control. Each one has an `area`:
+
+```lua
+area = { left, top, right, bottom }
+```
+
+These are pixels, measured from the window's top-left corner.
+
+### Names
+
+Give a control a name with `id` if you want to change it or react to it later:
+
+```lua
+L.Button({ id = "hello", ... })
+```
+
+The title has no name because nothing changes it.
+
+Names only need to be different inside the same window. Another mod can use `"hello"` in its own window without any problem. The name `"close"` is taken by the Close button.
+
+### Reacting to clicks
+
+`Sims2UI.Open` shows the window. The table after the layout says what happens when something is used. `OnClick` runs every time a button is clicked, with the name of that button:
+
+```lua
+OnClick = function(window, control)
+    if control == "hello" then
+        ...
+    end
+end
+```
+
+### Changing the window
+
+While the window is open you can change it, and the change shows right away:
+
+```lua
+Sims2UI.SetText(window, "status", "Hello from Lua!")
+```
+
+### Checking for the framework
+
+The cheat checks that Sims2UIFramework is installed before opening the window, so players without it get a clear message instead of an error.
+
+## Good to know
+
+- The game uses Lua 5.0. Write `math.mod(a, b)` instead of `a % b`, and `table.getn(t)` instead of `#t`.
+- After editing your file, restart the game.
+- Error shows in a notification in game.
