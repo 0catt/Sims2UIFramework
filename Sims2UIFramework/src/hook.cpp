@@ -65,6 +65,5 @@ bool InstallLuaSetupHook(LuaSetupCallback callback)
     VirtualProtect(target, kStolenBytes, oldProtect, &oldProtect);
     FlushInstructionCache(GetCurrentProcess(), target, kStolenBytes);
 
-    Log("Lua setup hook installed");
     return true;
 }

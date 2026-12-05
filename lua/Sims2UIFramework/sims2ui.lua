@@ -19,6 +19,13 @@ function Sims2UI.Available()
     return S2UI_Open ~= nil
 end
 
+function Sims2UI.Version()
+    if not S2UI_Version then
+        return nil
+    end
+    return S2UI_Version()
+end
+
 function Sims2UI.Hex(text)
     return tonumber(text, 16)
 end
@@ -91,9 +98,6 @@ function Sims2UI.Open(layout, handlers)
         end
     end
     if type(layout) == "string" then
-        if not S2UI_OpenText then
-            return nil, "this Sims2UIFramework.asi cannot build layouts from text"
-        end
         return S2UI_OpenText(layout, Dispatch)
     end
     return S2UI_Open(Sims2UI.IdText(layout), Dispatch)

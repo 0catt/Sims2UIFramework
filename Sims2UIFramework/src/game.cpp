@@ -236,7 +236,6 @@ namespace Game
             }
         }
 
-        Log("All game signatures match");
         return true;
     }
 

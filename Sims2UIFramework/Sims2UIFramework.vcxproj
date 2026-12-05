@@ -23,6 +23,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\log.h" />
+    <ClInclude Include="src\version.h" />
     <ClInclude Include="src\game.h" />
     <ClInclude Include="src\hook.h" />
     <ClInclude Include="src\luaapi.h" />

@@ -78,7 +78,6 @@ bool InstallLayoutHook()
     s_originalParseKey = reinterpret_cast<ParseKeyFn>(*slot);
     *slot = reinterpret_cast<void*>(&ParseKey);
     VirtualProtect(slot, sizeof(void*), oldProtect, &oldProtect);
-    Log("Layout hook installed");
     return true;
 }
 

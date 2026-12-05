@@ -1,4 +1,5 @@
 #include "uiwindows.h"
+#include "version.h"
 #include "controls.h"
 #include "layouts.h"
 #include "game.h"
@@ -88,6 +89,7 @@ namespace
         lua.Call(5, 0);
     }
 
+#ifdef _DEBUG
     bool KnownCode(uint32_t code)
     {
         switch (code)
@@ -105,6 +107,7 @@ namespace
             return false;
         }
     }
+#endif
 
     const char* EventName(uint32_t code)
     {
@@ -149,9 +152,11 @@ namespace
         if (!window || !message)
             return false;
 
+#ifdef _DEBUG
         if (!KnownCode(message->code))
             Log("Window %d unknown notification code %08X control %08X value %d", window->number, message->code,
                 message->control, message->value);
+#endif
 
         int value = message->value;
         if (message->code == kCodeSliderChange || message->code == kCodeSliderRelease)
@@ -180,7 +185,7 @@ namespace
         bool loaded = Game::DialogLoad(dialog);
         if (!loaded)
         {
-            Log("Could not load layout %08X (is its package in Downloads?)", layout);
+            Log("Could not load layout %08X", layout);
             Game::CallVirtual<uint32_t>(dialog, kSlotRelease);
             return false;
         }
@@ -192,7 +197,6 @@ namespace
         window->lua = lua;
         window->handler = handler;
         s_windows.push_back(window);
-        Log("Window %d opened with layout %08X", window->number, layout);
 
         Dispatch(*window, "open", 0, 0, 0);
         if (!window->closeRequested)
@@ -202,7 +206,6 @@ namespace
             window->modal = false;
         }
         Dispatch(*window, "close", 0, 0, 0);
-        Log("Window %d closed", window->number);
 
         std::erase(s_windows, window);
         delete window;
@@ -300,7 +303,7 @@ namespace
         Lua lua = Lua::FromState(state);
         if (!lua.Valid())
             return 0;
-        lua.PushString("0.1.0");
+        lua.PushString(kFrameworkVersion);
         return 1;
     }
 }

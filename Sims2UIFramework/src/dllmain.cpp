@@ -7,6 +7,7 @@
 #include "log.h"
 #include "luaapi.h"
 #include "uiwindows.h"
+#include "version.h"
 
 namespace
 {
@@ -26,13 +27,14 @@ namespace
         Lua api(lua);
         RegisterWindowFunctions(api);
         RegisterControlFunctions(api);
-        Log("Lua setup %d: Sims2UI functions added", s_setups);
+        if (s_setups == 1)
+            Log("Sims2UIFramework ready");
     }
 
     DWORD WINAPI InitThread(LPVOID parameter)
     {
         LogOpen(static_cast<HMODULE>(parameter));
-        Log("Sims2UIFramework starting");
+        Log("Sims2UIFramework %s starting", kFrameworkVersion);
 
         if (!Game::IsSupportedVersion())
         {
@@ -51,7 +53,6 @@ namespace
             Sleep(kPollMilliseconds);
             waited += kPollMilliseconds;
         }
-        Log("Game code ready after about %lu ms", waited);
 
         if (!Game::Init())
         {
@@ -59,7 +60,9 @@ namespace
             return 0;
         }
 
+#ifdef _DEBUG
         InstallCrashLog();
+#endif
         WindowsInit();
         InstallLuaSetupHook(&OnLuaSetup);
         return 0;
