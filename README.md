@@ -8,7 +8,7 @@ Sims2UIFramework extends TS2 Extender so Lua mods can open native game windows w
 
 ## Requirements
 
-- The Sims 2 Legacy Collection
+- The Sims 2 Legacy Collection (Ultimate collection & Disc versions are not currently supported, working on it)
 - TS2 Extender
 
 ## Documentation
