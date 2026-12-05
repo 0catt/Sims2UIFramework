@@ -14,13 +14,19 @@
    The Sims 2 Legacy Collection\EP9\TSBin\
    ```
 
-3. Copy `sims2ui.lua` and `layout.lua` into this folder (create it if it doesn't exist):
+3. Copy the contents of `Sims2UIFramework-vX.X\Lua` into this folder (create it if it doesn't exist):
 
    ```
-   Documents\EA Games\The Sims 2 Legacy\Lua\Sims2UIFramework\
+   Documents\EA Games\The Sims 2 Legacy\Lua
    ```
 
-4. Start the game.
+4. Your folder structure should look something like this: 
+	```
+	   Documents\EA Games\The Sims 2 Legacy\Lua\Sims2UIFramework
+	```
+	and the .lua files should be inside it.
+	
+5. Start the game.
 
 ## Check that it works
 
