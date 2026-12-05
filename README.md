@@ -4,7 +4,7 @@ Build in-game windows for The Sims 2 with Lua.
 
 Sims2UIFramework extends TS2 Extender so Lua mods can open native game windows with text, buttons, checkboxes, lists, sliders and text inputs.
 
-[Example](documentation/uitest.png)
+![Example](documentation/uitest.png)
 
 ## Requirements
 
