@@ -82,7 +82,17 @@ namespace GameData
                                        PushNumber, PushString, PushBoolean, Register, Ref, PushRef, Unref };
     }
 
+    namespace ScriptService
+    {
+        constexpr uintptr_t Vtable = 0x0E47FF8;
+        constexpr Method ParseFile = { 6, 0x085B704 };
+        constexpr Method ParseKey = { 7, 0x085B73D };
+        constexpr Method Methods[] = { ParseFile, ParseKey };
+    }
+
     constexpr MethodTable Tables[] = {
+        { "UI script service", ScriptService::Vtable, ScriptService::Methods,
+          static_cast<int>(std::size(ScriptService::Methods)) },
         { "Button", Button::Vtable, Button::Methods, static_cast<int>(std::size(Button::Methods)) },
         { "List", List::Vtable, List::Methods, static_cast<int>(std::size(List::Methods)) },
         { "Slider", Slider::Vtable, Slider::Methods, static_cast<int>(std::size(Slider::Methods)) },

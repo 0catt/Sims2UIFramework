@@ -1,5 +1,6 @@
 #include "uiwindows.h"
 #include "controls.h"
+#include "layouts.h"
 #include "game.h"
 #include "log.h"
 
@@ -229,6 +230,31 @@ namespace
         return 1;
     }
 
+    int __cdecl LuaOpenText(void* state)
+    {
+        Lua lua = Lua::FromState(state);
+        if (!lua.Valid())
+            return 0;
+        const char* text = lua.Type(1) == LuaType::String ? lua.ToString(1) : nullptr;
+        if (!text || lua.Type(2) != LuaType::Function)
+            return ReturnError(lua, "S2UI_OpenText needs layout text and a handler function");
+
+        uint32_t layout = AddTextLayout(text);
+        if (!layout)
+            return ReturnError(lua, "the layout text could not be prepared");
+
+        lua.PushValue(2);
+        int handler = lua.Ref();
+        bool shown = ShowWindow(lua, layout, handler);
+        lua.Unref(handler);
+        RemoveTextLayout(layout);
+
+        if (!shown)
+            return ReturnError(lua, "the game could not build the layout");
+        lua.PushBoolean(true);
+        return 1;
+    }
+
     int __cdecl LuaClose(void* state)
     {
         Lua lua = Lua::FromState(state);
@@ -288,12 +314,15 @@ void WindowsInit()
     vtable[kSlotAttach] = Game::BaseDialogAttach();
     vtable[kSlotLayoutId] = reinterpret_cast<void*>(&LayoutId);
     vtable[kSlotNotification] = reinterpret_cast<void*>(&OnNotification);
+
+    InstallLayoutHook();
 }
 
 void RegisterWindowFunctions(const Lua& lua)
 {
     lua.Register(&LuaVersion, "S2UI_Version");
     lua.Register(&LuaOpen, "S2UI_Open");
+    lua.Register(&LuaOpenText, "S2UI_OpenText");
     lua.Register(&LuaClose, "S2UI_Close");
     lua.Register(&LuaSetText, "S2UI_SetText");
     lua.Register(&LuaSetVisible, "S2UI_SetVisible");

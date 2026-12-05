@@ -19,6 +19,7 @@
     <ClCompile Include="src\uiwindows.cpp" />
     <ClCompile Include="src\controls.cpp" />
     <ClCompile Include="src\crashlog.cpp" />
+    <ClCompile Include="src\layouts.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\log.h" />
@@ -29,6 +30,7 @@
     <ClInclude Include="src\controls.h" />
     <ClInclude Include="src\crashlog.h" />
     <ClInclude Include="src\gamedata.h" />
+    <ClInclude Include="src\layouts.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>17.0</VCProjectVersion>

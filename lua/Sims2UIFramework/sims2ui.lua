@@ -23,8 +23,31 @@ function Sims2UI.Hex(text)
     return tonumber(text, 16)
 end
 
-function Sims2UI.IdText(id)
-    return string.format("%.0f", id)
+Sims2UI.FirstNamedId = tonumber("52A40000", 16)
+Sims2UI.IdsByName = Sims2UI.IdsByName or { close = Sims2UI.CloseButton }
+Sims2UI.NamesById = Sims2UI.NamesById or { [Sims2UI.CloseButton] = "close" }
+Sims2UI.namedCount = Sims2UI.namedCount or 0
+
+function Sims2UI.ControlId(control)
+    if type(control) ~= "string" then
+        return control
+    end
+    local id = Sims2UI.IdsByName[control]
+    if not id then
+        id = Sims2UI.FirstNamedId + Sims2UI.namedCount
+        Sims2UI.namedCount = Sims2UI.namedCount + 1
+        Sims2UI.IdsByName[control] = id
+        Sims2UI.NamesById[id] = control
+    end
+    return id
+end
+
+function Sims2UI.ControlName(id)
+    return Sims2UI.NamesById[id] or id
+end
+
+function Sims2UI.IdText(control)
+    return string.format("%.0f", Sims2UI.ControlId(control))
 end
 
 function Sims2UI.ToHex(number)
@@ -62,10 +85,16 @@ function Sims2UI.Open(layout, handlers)
         if not handler then
             return
         end
-        local ok, problem = pcall(handler, window, control, value, code)
+        local ok, problem = pcall(handler, window, Sims2UI.ControlName(control), value, code)
         if not ok then
             Sims2UI.Notify(problem)
         end
+    end
+    if type(layout) == "string" then
+        if not S2UI_OpenText then
+            return nil, "this Sims2UIFramework.asi cannot build layouts from text"
+        end
+        return S2UI_OpenText(layout, Dispatch)
     end
     return S2UI_Open(Sims2UI.IdText(layout), Dispatch)
 end
