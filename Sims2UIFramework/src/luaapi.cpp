@@ -1,66 +1,28 @@
 #include "luaapi.h"
 #include "game.h"
+#include "gamedata.h"
 #include "log.h"
 
 #include <cstdlib>
 
 namespace
 {
-    constexpr uintptr_t kInterfaceVtables[] = { 0x0EA0678, 0x0EA0878 };
+    namespace Api = GameData::LuaInterface;
+
     constexpr uintptr_t kLuaPCall = 0x0C7E3A0;
     constexpr size_t kStateOffset = 0x8;
     constexpr size_t kInterfaceBeforeState = 0x4;
 
-    constexpr int kSlotGetTop = 0x38 / 4;
-    constexpr int kSlotSetTop = 0x3C / 4;
-    constexpr int kSlotPushValue = 0x40 / 4;
-    constexpr int kSlotType = 0x60 / 4;
-    constexpr int kSlotToInteger = 0xA4 / 4;
-    constexpr int kSlotToBoolean = 0xAC / 4;
-    constexpr int kSlotToString = 0xB0 / 4;
-    constexpr int kSlotPushNil = 0xC8 / 4;
-    constexpr int kSlotPushNumber = 0xCC / 4;
-    constexpr int kSlotPushString = 0xD4 / 4;
-    constexpr int kSlotPushBoolean = 0xDC / 4;
-    constexpr int kSlotRegister = 0x150 / 4;
-    constexpr int kSlotRef = 0x160 / 4;
-    constexpr int kSlotPushRef = 0x164 / 4;
-    constexpr int kSlotUnref = 0x168 / 4;
-
     bool KnownVtable(void* lua)
     {
         uintptr_t vtable = *static_cast<uintptr_t*>(lua);
-        for (uintptr_t rva : kInterfaceVtables)
+        for (uintptr_t rva : Api::Vtables)
         {
             if (vtable == Game::Address(rva))
                 return true;
         }
         return false;
     }
-
-    struct Slot
-    {
-        int slot;
-        uintptr_t rva;
-    };
-
-    constexpr Slot kSlots[] = {
-        { kSlotGetTop, 0x0C77EE0 },
-        { kSlotSetTop, 0x0C797C0 },
-        { kSlotPushValue, 0x0C78FF0 },
-        { kSlotType, 0x0C79CF0 },
-        { kSlotToInteger, 0x0C79B30 },
-        { kSlotToBoolean, 0x0C799C0 },
-        { kSlotToString, 0x0C79BB0 },
-        { kSlotPushNil, 0x0C78EB0 },
-        { kSlotPushNumber, 0x0C78EF0 },
-        { kSlotPushString, 0x0C78F50 },
-        { kSlotPushBoolean, 0x0C78CE0 },
-        { kSlotRegister, 0x0C79300 },
-        { kSlotRef, 0x0C792B0 },
-        { kSlotPushRef, 0x0C77D10 },
-        { kSlotUnref, 0x0C79D90 },
-    };
 }
 
 bool Lua::CheckInterface(void* lua)
@@ -72,11 +34,11 @@ bool Lua::CheckInterface(void* lua)
         Log("Lua interface has unknown vtable %p", *static_cast<void**>(lua));
         return false;
     }
-    for (const Slot& slot : kSlots)
+    for (const GameData::Method& method : Api::Methods)
     {
-        if (!Game::SlotIs(lua, slot.slot, slot.rva))
+        if (!Game::SlotIs(lua, method.slot, method.rva))
         {
-            Log("Lua interface slot %d does not match", slot.slot);
+            Log("Lua interface slot %d does not match", method.slot);
             return false;
         }
     }
@@ -100,32 +62,32 @@ bool Lua::Valid() const
 
 int Lua::Top() const
 {
-    return Game::CallVirtual<int>(m_lua, kSlotGetTop);
+    return Game::CallVirtual<int>(m_lua, Api::GetTop.slot);
 }
 
 void Lua::SetTop(int index) const
 {
-    Game::CallVirtual<void>(m_lua, kSlotSetTop, index);
+    Game::CallVirtual<void>(m_lua, Api::SetTop.slot, index);
 }
 
 void Lua::PushValue(int index) const
 {
-    Game::CallVirtual<void>(m_lua, kSlotPushValue, index);
+    Game::CallVirtual<void>(m_lua, Api::PushValue.slot, index);
 }
 
 LuaType Lua::Type(int index) const
 {
-    return static_cast<LuaType>(Game::CallVirtual<int>(m_lua, kSlotType, index));
+    return static_cast<LuaType>(Game::CallVirtual<int>(m_lua, Api::Type.slot, index));
 }
 
 bool Lua::ToBoolean(int index) const
 {
-    return Game::CallVirtual<bool>(m_lua, kSlotToBoolean, index);
+    return Game::CallVirtual<bool>(m_lua, Api::ToBoolean.slot, index);
 }
 
 const char* Lua::ToString(int index) const
 {
-    return Game::CallVirtual<const char*>(m_lua, kSlotToString, index);
+    return Game::CallVirtual<const char*>(m_lua, Api::ToString.slot, index);
 }
 
 bool Lua::ToUnsigned(int index, uint32_t& value) const
@@ -146,47 +108,47 @@ bool Lua::ToUnsigned(int index, uint32_t& value) const
 
 int Lua::ToInteger(int index) const
 {
-    return Game::CallVirtual<int>(m_lua, kSlotToInteger, index);
+    return Game::CallVirtual<int>(m_lua, Api::ToInteger.slot, index);
 }
 
 void Lua::PushNil() const
 {
-    Game::CallVirtual<void>(m_lua, kSlotPushNil);
+    Game::CallVirtual<void>(m_lua, Api::PushNil.slot);
 }
 
 void Lua::PushNumber(double value) const
 {
-    Game::CallVirtual<void>(m_lua, kSlotPushNumber, value);
+    Game::CallVirtual<void>(m_lua, Api::PushNumber.slot, value);
 }
 
 void Lua::PushString(const char* text) const
 {
-    Game::CallVirtual<void>(m_lua, kSlotPushString, text);
+    Game::CallVirtual<void>(m_lua, Api::PushString.slot, text);
 }
 
 void Lua::PushBoolean(bool value) const
 {
-    Game::CallVirtual<void>(m_lua, kSlotPushBoolean, value ? 1 : 0);
+    Game::CallVirtual<void>(m_lua, Api::PushBoolean.slot, value ? 1 : 0);
 }
 
 void Lua::Register(LuaFunction function, const char* name) const
 {
-    Game::CallVirtual<void>(m_lua, kSlotRegister, function, name);
+    Game::CallVirtual<void>(m_lua, Api::Register.slot, function, name);
 }
 
 int Lua::Ref() const
 {
-    return Game::CallVirtual<int>(m_lua, kSlotRef);
+    return Game::CallVirtual<int>(m_lua, Api::Ref.slot);
 }
 
 void Lua::PushRef(int ref) const
 {
-    Game::CallVirtual<void>(m_lua, kSlotPushRef, ref);
+    Game::CallVirtual<void>(m_lua, Api::PushRef.slot, ref);
 }
 
 void Lua::Unref(int ref) const
 {
-    Game::CallVirtual<void>(m_lua, kSlotUnref, ref);
+    Game::CallVirtual<void>(m_lua, Api::Unref.slot, ref);
 }
 
 bool Lua::Call(int arguments, int results) const

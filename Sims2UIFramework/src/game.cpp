@@ -1,4 +1,5 @@
 #include "game.h"
+#include "gamedata.h"
 #include "log.h"
 
 #include <windows.h>
@@ -83,6 +84,7 @@ namespace
     };
 
     uintptr_t s_base = reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
+    uintptr_t s_pointerBase = s_base;
 
     bool ParsePattern(const char* text, std::vector<int>& pattern)
     {
@@ -136,7 +138,7 @@ namespace
         void* const* vtable = reinterpret_cast<void* const*>(s_base + vtableRva);
         for (size_t i = 0; i < count; ++i)
         {
-            uintptr_t expected = s_base + slots[i].rva;
+            uintptr_t expected = s_pointerBase + slots[i].rva;
             uintptr_t found = reinterpret_cast<uintptr_t>(vtable[slots[i].slot]);
             if (found != expected)
             {
@@ -224,8 +226,24 @@ namespace Game
         if (!CheckSlots("Game string", kStringVtable, kStringSlots, std::size(kStringSlots)))
             return false;
 
+        for (const GameData::MethodTable& table : GameData::Tables)
+        {
+            for (int i = 0; i < table.count; ++i)
+            {
+                VtableSlot slot = { table.methods[i].slot, table.methods[i].rva };
+                if (!CheckSlots(table.name, table.vtable, &slot, 1))
+                    return false;
+            }
+        }
+
         Log("All game signatures match");
         return true;
+    }
+
+    void UseImage(uintptr_t base, uintptr_t pointerBase)
+    {
+        s_base = base;
+        s_pointerBase = pointerBase;
     }
 
     uintptr_t Address(uintptr_t rva)
@@ -236,7 +254,7 @@ namespace Game
     bool SlotIs(void* object, int slot, uintptr_t rva)
     {
         void* const* vtable = *reinterpret_cast<void* const**>(object);
-        return reinterpret_cast<uintptr_t>(vtable[slot]) == s_base + rva;
+        return reinterpret_cast<uintptr_t>(vtable[slot]) == s_pointerBase + rva;
     }
 
     void* New(size_t size)

@@ -7,6 +7,7 @@ namespace Game
     bool IsSupportedVersion();
     bool CodeReady();
     bool Init();
+    void UseImage(uintptr_t base, uintptr_t pointerBase);
 
     uintptr_t Address(uintptr_t rva);
     bool SlotIs(void* object, int slot, uintptr_t rva);

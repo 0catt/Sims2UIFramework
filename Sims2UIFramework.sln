@@ -5,6 +5,8 @@ VisualStudioVersion = 18.0.0.0
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Sims2UIFramework", "Sims2UIFramework\Sims2UIFramework.vcxproj", "{8C06C1D6-3A3E-4AD0-B832-DCC2D1FB4F8D}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "AddressCheck", "tests\AddressCheck\AddressCheck.vcxproj", "{48FC7028-BF35-4DA3-99D0-2FCD9EF6D490}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x86 = Debug|x86
@@ -15,6 +17,10 @@ Global
 		{8C06C1D6-3A3E-4AD0-B832-DCC2D1FB4F8D}.Debug|x86.Build.0 = Debug|Win32
 		{8C06C1D6-3A3E-4AD0-B832-DCC2D1FB4F8D}.Release|x86.ActiveCfg = Release|Win32
 		{8C06C1D6-3A3E-4AD0-B832-DCC2D1FB4F8D}.Release|x86.Build.0 = Release|Win32
+		{48FC7028-BF35-4DA3-99D0-2FCD9EF6D490}.Debug|x86.ActiveCfg = Debug|Win32
+		{48FC7028-BF35-4DA3-99D0-2FCD9EF6D490}.Debug|x86.Build.0 = Debug|Win32
+		{48FC7028-BF35-4DA3-99D0-2FCD9EF6D490}.Release|x86.ActiveCfg = Release|Win32
+		{48FC7028-BF35-4DA3-99D0-2FCD9EF6D490}.Release|x86.Build.0 = Release|Win32
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

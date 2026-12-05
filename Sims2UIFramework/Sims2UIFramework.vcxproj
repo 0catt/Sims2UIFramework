@@ -28,6 +28,7 @@
     <ClInclude Include="src\uiwindows.h" />
     <ClInclude Include="src\controls.h" />
     <ClInclude Include="src\crashlog.h" />
+    <ClInclude Include="src\gamedata.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>17.0</VCProjectVersion>

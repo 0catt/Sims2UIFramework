@@ -1,50 +1,14 @@
 #include "controls.h"
 #include "game.h"
+#include "gamedata.h"
 #include "log.h"
 #include "uiwindows.h"
 
 namespace
 {
-    constexpr uint32_t kButtonInterface = 0x00008810;
-    constexpr int kButtonSlotIsChecked = 0x20 / 4;
-    constexpr uintptr_t kButtonIsChecked = 0x0936036;
-    constexpr int kButtonSlotSetChecked = 0x24 / 4;
-    constexpr uintptr_t kButtonSetChecked = 0x093620F;
+    using namespace GameData;
 
-    constexpr uint32_t kListInterface = 0x4132242B;
-    constexpr int kListSlotRemoveAll = 0x18 / 4;
-    constexpr uintptr_t kListRemoveAll = 0x095562D;
-    constexpr int kListSlotInsert = 0x1C / 4;
-    constexpr uintptr_t kListInsert = 0x0955307;
-    constexpr int kListSlotSetSelection = 0x2C / 4;
-    constexpr uintptr_t kListSetSelection = 0x09560CA;
-    constexpr int kListSlotGetSelection = 0x34 / 4;
-    constexpr uintptr_t kListGetSelection = 0x01457D0;
-    constexpr int kListSlotCount = 0x7C / 4;
-    constexpr uintptr_t kListCount = 0x024BDE0;
     constexpr int kListAppend = -2;
-
-    constexpr uint32_t kSliderInterface = 0x21325207;
-    constexpr int kSliderSlotGetValue = 0x10 / 4;
-    constexpr uintptr_t kSliderGetValue = 0x0957FA3;
-    constexpr int kSliderSlotSetValue = 0x14 / 4;
-    constexpr uintptr_t kSliderSetValue = 0x0958268;
-    constexpr int kSliderSlotSetMin = 0x18 / 4;
-    constexpr uintptr_t kSliderSetMin = 0x09581B4;
-    constexpr int kSliderSlotSetMax = 0x20 / 4;
-    constexpr uintptr_t kSliderSetMax = 0x095818E;
-
-    constexpr uint32_t kTextEditInterface = 0x231A1C57;
-    constexpr int kTextEditSlotGetText = 0xC0 / 4;
-    constexpr uintptr_t kTextEditGetText = 0x01C1C80;
-    constexpr int kTextEditSlotSetText = 0xCC / 4;
-    constexpr uintptr_t kTextEditSetText = 0x09520ED;
-
-    struct Method
-    {
-        int slot;
-        uintptr_t rva;
-    };
 
     class Control
     {
@@ -70,7 +34,7 @@ namespace
         Control(const Control&) = delete;
         Control& operator=(const Control&) = delete;
 
-        bool Has(const Method& method) const
+        bool Has(const GameData::Method& method) const
         {
             if (!m_object)
                 return false;
@@ -93,10 +57,10 @@ namespace
         Lua lua = Lua::FromState(state);
         if (!lua.Valid())
             return 0;
-        Control button(lua, kButtonInterface, "Button");
-        if (!button.Has({ kButtonSlotIsChecked, kButtonIsChecked }))
+        Control button(lua, Button::Interface, "Button");
+        if (!button.Has(Button::IsChecked))
             return ReturnError(lua, "S2UI_GetChecked: not a button");
-        lua.PushBoolean(Game::CallVirtual<bool>(button.Object(), kButtonSlotIsChecked));
+        lua.PushBoolean(Game::CallVirtual<bool>(button.Object(), Button::IsChecked.slot));
         return 1;
     }
 
@@ -105,10 +69,10 @@ namespace
         Lua lua = Lua::FromState(state);
         if (!lua.Valid())
             return 0;
-        Control button(lua, kButtonInterface, "Button");
-        if (!button.Has({ kButtonSlotSetChecked, kButtonSetChecked }))
+        Control button(lua, Button::Interface, "Button");
+        if (!button.Has(Button::SetChecked))
             return ReturnError(lua, "S2UI_SetChecked: not a button");
-        Game::CallVirtual<uint32_t>(button.Object(), kButtonSlotSetChecked, lua.ToBoolean(3));
+        Game::CallVirtual<uint32_t>(button.Object(), Button::SetChecked.slot, lua.ToBoolean(3));
         lua.PushBoolean(true);
         return 1;
     }
@@ -118,10 +82,10 @@ namespace
         Lua lua = Lua::FromState(state);
         if (!lua.Valid())
             return 0;
-        Control list(lua, kListInterface, "List");
-        if (!list.Has({ kListSlotRemoveAll, kListRemoveAll }))
+        Control list(lua, List::Interface, "List");
+        if (!list.Has(List::RemoveAll))
             return ReturnError(lua, "S2UI_ListClear: not a list");
-        Game::CallVirtual<uint32_t>(list.Object(), kListSlotRemoveAll);
+        Game::CallVirtual<uint32_t>(list.Object(), List::RemoveAll.slot);
         lua.PushBoolean(true);
         return 1;
     }
@@ -131,14 +95,14 @@ namespace
         Lua lua = Lua::FromState(state);
         if (!lua.Valid())
             return 0;
-        Control list(lua, kListInterface, "List");
+        Control list(lua, List::Interface, "List");
         const char* text = lua.ToString(3);
-        if (!list.Has({ kListSlotInsert, kListInsert }) || !text)
+        if (!list.Has(List::Insert) || !text)
             return ReturnError(lua, "S2UI_ListAdd needs a list and a text");
         void* item = Game::MakeString(text);
         if (!item)
             return ReturnError(lua, "S2UI_ListAdd: out of memory");
-        bool added = Game::CallVirtual<bool>(list.Object(), kListSlotInsert, item, kListAppend, 0u);
+        bool added = Game::CallVirtual<bool>(list.Object(), List::Insert.slot, item, kListAppend, 0u);
         Game::ReleaseString(item);
         lua.PushBoolean(added);
         return 1;
@@ -149,10 +113,10 @@ namespace
         Lua lua = Lua::FromState(state);
         if (!lua.Valid())
             return 0;
-        Control list(lua, kListInterface, "List");
-        if (!list.Has({ kListSlotGetSelection, kListGetSelection }))
+        Control list(lua, List::Interface, "List");
+        if (!list.Has(List::GetSelection))
             return ReturnError(lua, "S2UI_ListGetSelected: not a list");
-        lua.PushNumber(Game::CallVirtual<int>(list.Object(), kListSlotGetSelection));
+        lua.PushNumber(Game::CallVirtual<int>(list.Object(), List::GetSelection.slot));
         return 1;
     }
 
@@ -161,10 +125,10 @@ namespace
         Lua lua = Lua::FromState(state);
         if (!lua.Valid())
             return 0;
-        Control list(lua, kListInterface, "List");
-        if (!list.Has({ kListSlotSetSelection, kListSetSelection }))
+        Control list(lua, List::Interface, "List");
+        if (!list.Has(List::SetSelection))
             return ReturnError(lua, "S2UI_ListSetSelected: not a list");
-        Game::CallVirtual<bool>(list.Object(), kListSlotSetSelection, lua.ToInteger(3), false);
+        Game::CallVirtual<bool>(list.Object(), List::SetSelection.slot, lua.ToInteger(3), false);
         lua.PushBoolean(true);
         return 1;
     }
@@ -174,10 +138,10 @@ namespace
         Lua lua = Lua::FromState(state);
         if (!lua.Valid())
             return 0;
-        Control list(lua, kListInterface, "List");
-        if (!list.Has({ kListSlotCount, kListCount }))
+        Control list(lua, List::Interface, "List");
+        if (!list.Has(List::Count))
             return ReturnError(lua, "S2UI_ListCount: not a list");
-        lua.PushNumber(Game::CallVirtual<int>(list.Object(), kListSlotCount));
+        lua.PushNumber(Game::CallVirtual<int>(list.Object(), List::Count.slot));
         return 1;
     }
 
@@ -186,10 +150,10 @@ namespace
         Lua lua = Lua::FromState(state);
         if (!lua.Valid())
             return 0;
-        Control slider(lua, kSliderInterface, "Slider");
-        if (!slider.Has({ kSliderSlotGetValue, kSliderGetValue }))
+        Control slider(lua, Slider::Interface, "Slider");
+        if (!slider.Has(Slider::GetValue))
             return ReturnError(lua, "S2UI_GetValue: not a slider");
-        lua.PushNumber(Game::CallVirtual<int>(slider.Object(), kSliderSlotGetValue));
+        lua.PushNumber(Game::CallVirtual<int>(slider.Object(), Slider::GetValue.slot));
         return 1;
     }
 
@@ -198,10 +162,10 @@ namespace
         Lua lua = Lua::FromState(state);
         if (!lua.Valid())
             return 0;
-        Control slider(lua, kSliderInterface, "Slider");
-        if (!slider.Has({ kSliderSlotSetValue, kSliderSetValue }))
+        Control slider(lua, Slider::Interface, "Slider");
+        if (!slider.Has(Slider::SetValue))
             return ReturnError(lua, "S2UI_SetValue: not a slider");
-        Game::CallVirtual<bool>(slider.Object(), kSliderSlotSetValue, lua.ToInteger(3));
+        Game::CallVirtual<bool>(slider.Object(), Slider::SetValue.slot, lua.ToInteger(3));
         lua.PushBoolean(true);
         return 1;
     }
@@ -211,11 +175,11 @@ namespace
         Lua lua = Lua::FromState(state);
         if (!lua.Valid())
             return 0;
-        Control slider(lua, kSliderInterface, "Slider");
-        if (!slider.Has({ kSliderSlotSetMin, kSliderSetMin }) || !slider.Has({ kSliderSlotSetMax, kSliderSetMax }))
+        Control slider(lua, Slider::Interface, "Slider");
+        if (!slider.Has(Slider::SetMin) || !slider.Has(Slider::SetMax))
             return ReturnError(lua, "S2UI_SetRange: not a slider");
-        Game::CallVirtual<void>(slider.Object(), kSliderSlotSetMin, lua.ToInteger(3));
-        Game::CallVirtual<void>(slider.Object(), kSliderSlotSetMax, lua.ToInteger(4));
+        Game::CallVirtual<void>(slider.Object(), Slider::SetMin.slot, lua.ToInteger(3));
+        Game::CallVirtual<void>(slider.Object(), Slider::SetMax.slot, lua.ToInteger(4));
         lua.PushBoolean(true);
         return 1;
     }
@@ -225,10 +189,10 @@ namespace
         Lua lua = Lua::FromState(state);
         if (!lua.Valid())
             return 0;
-        Control edit(lua, kTextEditInterface, "Text input");
-        if (!edit.Has({ kTextEditSlotGetText, kTextEditGetText }))
+        Control edit(lua, TextEdit::Interface, "Text input");
+        if (!edit.Has(TextEdit::GetText))
             return ReturnError(lua, "S2UI_GetInput: not a text input");
-        const char* text = Game::CallVirtual<const char*>(edit.Object(), kTextEditSlotGetText);
+        const char* text = Game::CallVirtual<const char*>(edit.Object(), TextEdit::GetText.slot);
         lua.PushString(text ? text : "");
         return 1;
     }
@@ -238,11 +202,11 @@ namespace
         Lua lua = Lua::FromState(state);
         if (!lua.Valid())
             return 0;
-        Control edit(lua, kTextEditInterface, "Text input");
+        Control edit(lua, TextEdit::Interface, "Text input");
         const char* text = lua.ToString(3);
-        if (!edit.Has({ kTextEditSlotSetText, kTextEditSetText }) || !text)
+        if (!edit.Has(TextEdit::SetText) || !text)
             return ReturnError(lua, "S2UI_SetInput needs a text input and a text");
-        Game::CallVirtual<void>(edit.Object(), kTextEditSlotSetText, text, 0u, 0u);
+        Game::CallVirtual<void>(edit.Object(), TextEdit::SetText.slot, text, 0u, 0u);
         lua.PushBoolean(true);
         return 1;
     }
@@ -250,12 +214,12 @@ namespace
 
 int SliderValue(void* window, uint32_t control, int fallback)
 {
-    void* slider = Game::GetChild(window, control, kSliderInterface);
+    void* slider = Game::GetChild(window, control, Slider::Interface);
     if (!slider)
         return fallback;
     int value = fallback;
-    if (Game::SlotIs(slider, kSliderSlotGetValue, kSliderGetValue))
-        value = Game::CallVirtual<int>(slider, kSliderSlotGetValue);
+    if (Game::SlotIs(slider, Slider::GetValue.slot, Slider::GetValue.rva))
+        value = Game::CallVirtual<int>(slider, Slider::GetValue.slot);
     Game::Release(slider);
     return value;
 }

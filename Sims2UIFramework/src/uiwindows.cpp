@@ -26,6 +26,7 @@ namespace
     constexpr uint32_t kCodeButtonHover = 0x287259F9;
     constexpr uint32_t kCodeSliderRelease = 0x887113A4;
     constexpr uint32_t kCodeListSelect = 0x08710E0F;
+    constexpr uint32_t kCodeListOther = 0x08710E10;
     constexpr uint32_t kCodeComboSelect = 0xE8711255;
     constexpr uint32_t kCodeOptionSelect = 0x88710F1C;
     constexpr uint32_t kCodeSliderChange = 0x887113A3;
@@ -86,6 +87,24 @@ namespace
         lua.Call(5, 0);
     }
 
+    bool KnownCode(uint32_t code)
+    {
+        switch (code)
+        {
+        case kCodeButtonClick:
+        case kCodeButtonCheck:
+        case kCodeButtonPress:
+        case kCodeButtonHover:
+        case kCodeListSelect:
+        case kCodeListOther:
+        case kCodeSliderChange:
+        case kCodeSliderRelease:
+            return true;
+        default:
+            return false;
+        }
+    }
+
     const char* EventName(uint32_t code)
     {
         switch (code)
@@ -129,9 +148,9 @@ namespace
         if (!window || !message)
             return false;
 
-        if (message->code != kCodeButtonHover && message->code != kCodeButtonPress)
-            Log("Window %d notification code %08X control %08X value %d", window->number, message->code, message->control,
-                message->value);
+        if (!KnownCode(message->code))
+            Log("Window %d unknown notification code %08X control %08X value %d", window->number, message->code,
+                message->control, message->value);
 
         int value = message->value;
         if (message->code == kCodeSliderChange || message->code == kCodeSliderRelease)
