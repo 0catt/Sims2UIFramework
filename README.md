@@ -6,6 +6,10 @@ Sims2UIFramework extends TS2 Extender so Lua mods can open native game windows w
 
 ![Example](documentation/uitest.png)
 
+Generate SimThumbnail inside custom game windows:
+
+![Example](documentation/simthumbnail.png)
+
 ## Requirements
 
 - The Sims 2 Legacy Collection (Ultimate collection & Disc versions are not currently supported, working on it)
