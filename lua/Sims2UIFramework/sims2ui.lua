@@ -173,3 +173,38 @@ end
 function Sims2UI.SetInput(window, control, text)
     return S2UI_SetInput(window, Sims2UI.IdText(control), tostring(text))
 end
+
+function Sims2UI.ReloadLua()
+    if not S2UI_ListLuaFiles then
+        return 0, { "this version of Sims2UIFramework cannot list Lua files" }
+    end
+    local root = string.gsub(GetUserDirectory() .. "/Lua", "\\", "/")
+    local list = S2UI_ListLuaFiles(root) or ""
+    local registerCheat = RegisterCheat
+    RegisterCheat = function() end
+    local loaded = 0
+    local failed = {}
+    for path in string.gfind(list, "([^\n]+)") do
+        local normalized = string.gsub(path, "\\", "/")
+        local relative = string.sub(normalized, string.len(root) + 2)
+        if string.find(relative, "/", 1, true) then
+            local ok, problem = pcall(dofile, path)
+            if ok then
+                loaded = loaded + 1
+            else
+                failed[table.getn(failed) + 1] = tostring(problem)
+            end
+        end
+    end
+    RegisterCheat = registerCheat
+    return loaded, failed
+end
+
+RegisterCheat("reloadlua", "reloadlua: Reloads every Lua file in the Lua folder.", function()
+    local loaded, failed = Sims2UI.ReloadLua()
+    if table.getn(failed) == 0 then
+        Sims2UI.Notify("reloaded " .. loaded .. " Lua files.")
+    else
+        Sims2UI.Notify("reloaded " .. loaded .. " Lua files, " .. table.getn(failed) .. " failed: " .. table.concat(failed, "; "))
+    end
+end)

@@ -76,9 +76,16 @@ function Layout.Button(options)
     if hasImage then
         image = " image=" .. (options.image or Layout.Images.WideButton)
     end
+    local flags = Layout.Flags
+    if options.enabled == false then
+        flags = string.gsub(flags, "winflag_enabled=yes", "winflag_enabled=no")
+    end
+    if options.visible == false then
+        flags = string.gsub(flags, "winflag_visible=yes", "winflag_visible=no")
+    end
     return "   <LEGACY clsid=GZWinBtn iid=IGZWinBtn id=" .. Layout.Id(options.id) ..
         " area=" .. Layout.Area(options.area) .. " fillcolor=(192,192,192) caption=\"" .. Layout.Quote(options.text) ..
-        "\" " .. Layout.Flags .. image .. " font=GenButton " ..
+        "\" " .. flags .. image .. " font=GenButton " ..
         Layout.FontColors .. " toggle=off triggerondown=off showcaption=" .. Layout.YesNo(showCaption) ..
         " fill=" .. Layout.YesNo(hasImage) .. " autosize=no wrapcaption=no shiftcaption=yes tips=" .. Layout.YesNo(tip ~= "") ..
         " tipsdelay=no tipstimeout=no style=" .. (options.style or "standard") ..
@@ -134,10 +141,10 @@ function Layout.Input(options)
         " gutters=(3,5) overwrite=no insertindex=0 insertpos=(0,0) caretperiod=1000 maxundo=16384 >"
 end
 
-function Layout.CloseButton(width, height, left)
+function Layout.CloseButton(width, height, left, tip)
     left = left or (math.floor(width / 2) - 21)
     return Layout.Button({ id = Sims2UI.CloseButton, area = { left, height - 40, left + 42, height - 7 },
-        text = "Close", image = Layout.Images.Close, showCaption = false, tip = "Close" })
+        text = tip or "Close", image = Layout.Images.Close, showCaption = false, tip = tip or "Close" })
 end
 
 function Layout.AcceptButton(id, width, height, left, tip)
@@ -171,11 +178,11 @@ function Layout.Window(options)
     local middle = math.floor(width / 2)
     if options.accept and options.close ~= false then
         table.insert(lines, Layout.AcceptButton(options.accept, width, height, middle - 46, options.acceptTip))
-        table.insert(lines, Layout.CloseButton(width, height, middle + 4))
+        table.insert(lines, Layout.CloseButton(width, height, middle + 4, options.closeTip))
     elseif options.accept then
         table.insert(lines, Layout.AcceptButton(options.accept, width, height, nil, options.acceptTip))
     elseif options.close ~= false then
-        table.insert(lines, Layout.CloseButton(width, height))
+        table.insert(lines, Layout.CloseButton(width, height, nil, options.closeTip))
     end
     table.insert(lines, "</CHILDREN>")
     return table.concat(lines, "\r\n") .. "\r\n"

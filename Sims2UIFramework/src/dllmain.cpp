@@ -2,6 +2,7 @@
 
 #include "controls.h"
 #include "crashlog.h"
+#include "files.h"
 #include "game.h"
 #include "hook.h"
 #include "log.h"
@@ -27,6 +28,7 @@ namespace
         Lua api(lua);
         RegisterWindowFunctions(api);
         RegisterControlFunctions(api);
+        RegisterFileFunctions(api);
         if (s_setups == 1)
             Log("Sims2UIFramework ready");
     }
