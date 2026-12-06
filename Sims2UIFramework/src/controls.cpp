@@ -210,6 +210,69 @@ namespace
         lua.PushBoolean(true);
         return 1;
     }
+
+    void* ThumbnailService()
+    {
+        using Fn = void*(__cdecl*)();
+        void* manager = reinterpret_cast<Fn>(Game::Address(Thumbnails::ServiceManager))();
+        if (!manager || !Game::SlotIs(manager, Thumbnails::GetService.slot, Thumbnails::GetService.rva))
+            return nullptr;
+        void* service = Game::CallVirtual<void*>(manager, Thumbnails::GetService.slot);
+        if (!service || !Game::SlotIs(service, Thumbnails::RenderSimThumbnail.slot, Thumbnails::RenderSimThumbnail.rva))
+            return nullptr;
+        return service;
+    }
+
+    bool ControlSize(void* window, uint32_t control, int& width, int& height)
+    {
+        void* child = Game::GetChild(window, control, Window::Interface);
+        if (!child)
+            return false;
+        bool ok = Game::SlotIs(child, Window::Width.slot, Window::Width.rva) &&
+                  Game::SlotIs(child, Window::Height.slot, Window::Height.rva);
+        if (ok)
+        {
+            width = Game::CallVirtual<int>(child, Window::Width.slot);
+            height = Game::CallVirtual<int>(child, Window::Height.slot);
+        }
+        Game::Release(child);
+        return ok && width > 0 && height > 0;
+    }
+
+    int __cdecl LuaSetSimThumbnail(void* state)
+    {
+        Lua lua = Lua::FromState(state);
+        if (!lua.Valid())
+            return 0;
+        Control image(lua, Image::Interface, "Image");
+        if (!image.Has(Image::SetImage))
+            return ReturnError(lua, "S2UI_SetSimThumbnail: not an image");
+        uint32_t control = 0;
+        void* window = WindowArgument(lua, 1, 2, control);
+        int width = 0;
+        int height = 0;
+        if (!window || !ControlSize(window, control, width, height))
+            return ReturnError(lua, "S2UI_SetSimThumbnail: could not read the image size");
+        void* service = ThumbnailService();
+        if (!service)
+            return ReturnError(lua, "S2UI_SetSimThumbnail: the thumbnail service is not available");
+        uint32_t sim = static_cast<uint32_t>(lua.ToInteger(3));
+        void* head = nullptr;
+        bool rendered = Game::CallVirtual<bool>(service, Thumbnails::RenderSimThumbnail.slot, sim, width, height,
+                                                Thumbnails::ImageInterface, &head, 1u, 1u);
+        if (!rendered || !head)
+        {
+            Log("SetSimThumbnail: no thumbnail for Sim %u at %dx%d (render returned %d, image %p)", sim, width, height,
+                rendered ? 1 : 0, head);
+            Game::Release(head);
+            lua.PushBoolean(false);
+            return 1;
+        }
+        Game::CallVirtual<void>(image.Object(), Image::SetImage.slot, head);
+        Game::Release(head);
+        lua.PushBoolean(true);
+        return 1;
+    }
 }
 
 int SliderValue(void* window, uint32_t control, int fallback)
@@ -238,4 +301,5 @@ void RegisterControlFunctions(const Lua& lua)
     lua.Register(&LuaListGetSelected, "S2UI_ListGetSelected");
     lua.Register(&LuaListSetSelected, "S2UI_ListSetSelected");
     lua.Register(&LuaListCount, "S2UI_ListCount");
+    lua.Register(&LuaSetSimThumbnail, "S2UI_SetSimThumbnail");
 }

@@ -155,6 +155,13 @@ function Sims2UI.SetValue(window, control, value)
     return S2UI_SetValue(window, Sims2UI.IdText(control), value)
 end
 
+function Sims2UI.SetSimThumbnail(window, control, sim)
+    if not S2UI_SetSimThumbnail then
+        return false, "this version of Sims2UIFramework cannot show Sim thumbnails"
+    end
+    return S2UI_SetSimThumbnail(window, Sims2UI.IdText(control), sim)
+end
+
 function Sims2UI.SetRange(window, control, minimum, maximum)
     return S2UI_SetRange(window, Sims2UI.IdText(control), minimum, maximum)
 end

@@ -59,6 +59,8 @@ mywindow
 
 `L.Window` makes a window with the game's dialog background and a Close button at the bottom. `width` and `height` are its size in pixels. The game places it in the middle of the screen.
 
+To add the game's checkmark button next to Close, give the window `accept = "MyMod_Save"` (and optionally `acceptTip = "Save"`). Clicking it calls your `OnClick` with that name. Close still closes the window.
+
 ### Controls
 
 Everything inside `children` is a control. Each one has an `area`:
@@ -68,6 +70,21 @@ area = { left, top, right, bottom }
 ```
 
 These are pixels, measured from the window's top-left corner.
+
+Each control has its own page with its options and a small example:
+
+| Control | Builder | Page |
+|---|---|---|
+| Window | `L.Window` | [Window](controls/window.md) |
+| Text and Title | `L.Text`, `L.Title` | [Text](controls/text.md) |
+| Button | `L.Button` | [Button](controls/button.md) |
+| Toggle | `L.Toggle` | [Toggle](controls/toggle.md) |
+| Checkbox | `L.Checkbox` | [Checkbox](controls/checkbox.md) |
+| Image | `L.Image` | [Image](controls/image.md) |
+| Sim thumbnail | `Sims2UI.SetSimThumbnail` | [Sim thumbnail](controls/sim-thumbnail.md) |
+| List | `L.List` | [List](controls/list.md) |
+| Slider | `L.Slider` | [Slider](controls/slider.md) |
+| Text input | `L.Input` | [Text input](controls/input.md) |
 
 ### Names
 

@@ -60,6 +60,33 @@ namespace GameData
         constexpr Method Methods[] = { GetText, SetText };
     }
 
+    namespace Window
+    {
+        constexpr uint32_t Interface = 0x22BA0121;
+        constexpr Method Width = { 49, 0x09317B7 };
+        constexpr Method Height = { 50, 0x093174E };
+    }
+
+    namespace Image
+    {
+        constexpr uint32_t Interface = 0xC12CEA13;
+        constexpr uintptr_t Vtable = 0x0E54460;
+        constexpr Method SetImage = { 4, 0x0937898 };
+        constexpr Method Methods[] = { SetImage };
+    }
+
+    namespace Thumbnails
+    {
+        constexpr uintptr_t ServiceManager = 0x020E031;
+        constexpr uintptr_t ManagerVtable = 0x0DF5D78;
+        constexpr Method GetService = { 4, 0x0147D00 };
+        constexpr Method ManagerMethods[] = { GetService };
+        constexpr uintptr_t ServiceVtable = 0x0DF3858;
+        constexpr Method RenderSimThumbnail = { 11, 0x0729F2E };
+        constexpr Method ServiceMethods[] = { RenderSimThumbnail };
+        constexpr uint32_t ImageInterface = 0x20732180;
+    }
+
     namespace LuaInterface
     {
         constexpr uintptr_t Vtables[] = { 0x0EA0678, 0x0EA0878 };
@@ -97,6 +124,11 @@ namespace GameData
         { "List", List::Vtable, List::Methods, static_cast<int>(std::size(List::Methods)) },
         { "Slider", Slider::Vtable, Slider::Methods, static_cast<int>(std::size(Slider::Methods)) },
         { "Text edit", TextEdit::Vtable, TextEdit::Methods, static_cast<int>(std::size(TextEdit::Methods)) },
+        { "Image", Image::Vtable, Image::Methods, static_cast<int>(std::size(Image::Methods)) },
+        { "UI service manager", Thumbnails::ManagerVtable, Thumbnails::ManagerMethods,
+          static_cast<int>(std::size(Thumbnails::ManagerMethods)) },
+        { "Thumbnail service", Thumbnails::ServiceVtable, Thumbnails::ServiceMethods,
+          static_cast<int>(std::size(Thumbnails::ServiceMethods)) },
         { "Lua interface", LuaInterface::Vtables[0], LuaInterface::Methods,
           static_cast<int>(std::size(LuaInterface::Methods)) },
         { "Lua interface (second)", LuaInterface::Vtables[1], LuaInterface::Methods,

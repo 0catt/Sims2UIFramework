@@ -10,6 +10,7 @@ Layout.Images = {
     WideButton = "{499db772,a9500630}",
     Checkbox = "{499db772,ac76e160}",
     Close = "{499db772,ac76e205}",
+    Accept = "{499db772,ac76e180}",
     Slider = "{499db772,ca200785}",
 }
 
@@ -100,8 +101,8 @@ function Layout.Image(options)
         " area=" .. Layout.Area(options.area) .. " fillcolor=(0,0,0) winflag_visible=" ..
         Layout.YesNo(options.visible ~= false) .. " winflag_enabled=yes " ..
         "winflag_moveable=yes winflag_sortable=no winflag_pbuff=yes winflag_pbufftrans=yes winflag_pbufferase=yes " ..
-        "winflag_alphablend=yes winflag_acceptfocus=no winflag_mousetrans=yes winflag_ignoremouse=no image=" ..
-        options.image .. " notify=no transparentbkg=no edgeimage=" .. Layout.YesNo(options.edge ~= false) .. " >"
+        "winflag_alphablend=yes winflag_acceptfocus=no winflag_mousetrans=yes winflag_ignoremouse=no " ..
+        (options.image and ("image=" .. options.image .. " ") or "") .. "notify=no transparentbkg=no edgeimage=" .. Layout.YesNo(options.edge ~= false) .. " >"
 end
 
 function Layout.List(options)
@@ -133,10 +134,16 @@ function Layout.Input(options)
         " gutters=(3,5) overwrite=no insertindex=0 insertpos=(0,0) caretperiod=1000 maxundo=16384 >"
 end
 
-function Layout.CloseButton(width, height)
-    local left = math.floor(width / 2) - 21
+function Layout.CloseButton(width, height, left)
+    left = left or (math.floor(width / 2) - 21)
     return Layout.Button({ id = Sims2UI.CloseButton, area = { left, height - 40, left + 42, height - 7 },
         text = "Close", image = Layout.Images.Close, showCaption = false, tip = "Close" })
+end
+
+function Layout.AcceptButton(id, width, height, left, tip)
+    left = left or (math.floor(width / 2) - 21)
+    return Layout.Button({ id = id, area = { left, height - 40, left + 42, height - 7 },
+        text = tip or "Accept", image = Layout.Images.Accept, showCaption = false, tip = tip or "Accept" })
 end
 
 function Layout.Window(options)
@@ -161,7 +168,13 @@ function Layout.Window(options)
     for index = 1, table.getn(children) do
         table.insert(lines, children[index])
     end
-    if options.close ~= false then
+    local middle = math.floor(width / 2)
+    if options.accept and options.close ~= false then
+        table.insert(lines, Layout.AcceptButton(options.accept, width, height, middle - 46, options.acceptTip))
+        table.insert(lines, Layout.CloseButton(width, height, middle + 4))
+    elseif options.accept then
+        table.insert(lines, Layout.AcceptButton(options.accept, width, height, nil, options.acceptTip))
+    elseif options.close ~= false then
         table.insert(lines, Layout.CloseButton(width, height))
     end
     table.insert(lines, "</CHILDREN>")

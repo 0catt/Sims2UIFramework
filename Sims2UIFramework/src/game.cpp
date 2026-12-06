@@ -33,6 +33,8 @@ namespace
         { "TemplateLayoutId", 0x06CA3A6, "B8 00 32 ED FE C3" },
         { "TemplateDestructor", 0x06C96E1, "56 8B F1 E8 38 FD FF FF F6 44 24 08 01 74 0A 6A 1C 56 E8 2C AF 15 00 59 59 8B C6 5E" },
         { "TemplateButton", 0x07BFF11, "81 7C 24 04 00 20 00 00 0F 85 D1 25 FF FF E8 05 00 00 00 B0" },
+        { "UIServiceManager", 0x020E031, "55 8B EC 51 A1 ?? ?? ?? ?? 85 C0 75 1C 8D 4D FC E8" },
+        { "RenderSimThumbnail", 0x0729F2E, "B8 ?? ?? ?? ?? E8 ?? ?? ?? ?? 83 EC 3C 53 56 57 8B D9 E8" },
     };
 
     constexpr uintptr_t kStringVtable = 0x0D9B470;
@@ -52,6 +54,7 @@ namespace
     constexpr uint32_t kWindowInterface = 0x22BA0121;
     constexpr int kWindowSlotSetFlag = 83;
     constexpr uintptr_t kWindowSetFlag = 0x0932C88;
+    constexpr uintptr_t kButtonSetFlag = 0x093621D;
     constexpr uint32_t kWindowFlagVisible = 0x1;
 
     constexpr uintptr_t kGameNew = 0x0824632;
@@ -375,7 +378,7 @@ namespace Game
             return false;
         }
 
-        bool ok = SlotIs(child, kWindowSlotSetFlag, kWindowSetFlag);
+        bool ok = SlotIs(child, kWindowSlotSetFlag, kWindowSetFlag) || SlotIs(child, kWindowSlotSetFlag, kButtonSetFlag);
         if (ok)
             CallVirtual<uint32_t>(child, kWindowSlotSetFlag, kWindowFlagVisible, visible);
         else
