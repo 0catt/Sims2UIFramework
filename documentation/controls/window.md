@@ -8,6 +8,8 @@ The window itself, with the game's dialog background. It holds every other contr
 |---|---|
 | `width`, `height` | Size in pixels. The game places the window in the middle of the screen. |
 | `children` | The controls inside the window. |
+| `background` | An image instead of the game's dialog background: a game image `"{group,instance}"` or a file in the `Lua` folder, for example `"MyMod/window.png"`. |
+| `edge` | `true` (default) lets the game stretch the background to the window's size, keeping its corners, see [Stretching](image.md#stretching). `false` draws it as it is, at its own size. |
 | `close` | Set to `false` to leave out the Close button. |
 | `accept` | Adds the game's checkmark button next to Close, with this name. |
 | `acceptTip` | Tooltip for the checkmark. Default `"Accept"`. |
@@ -32,7 +34,7 @@ local layout = L.Window({
     accept = "MyMod_Save",
     acceptTip = "Save",
     children = {
-        L.Title({ area = { 20, 16, 380, 50 }, text = "Settings" }),
+        L.Title({ x = 20, y = 16, width = 360, height = 34, text = "Settings" }),
     },
 })
 

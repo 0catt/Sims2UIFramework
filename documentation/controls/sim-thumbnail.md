@@ -22,7 +22,7 @@ local guid = CachedNeighbor:new(neighborId):getGUID()
 ## Example
 
 ```lua
-L.Image({ id = "head", area = { 20, 60, 72, 112 }, edge = false }),
+L.Image({ id = "head", x = 20, y = 60, width = 52, height = 52, edge = false }),
 ```
 
 ```lua

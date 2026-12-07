@@ -7,7 +7,8 @@ A list box with a scroll bar. The player picks one line.
 | Option | Meaning |
 |---|---|
 | `id` | Name. |
-| `area` | `{ left, top, right, bottom }` in pixels. |
+| `x`, `y` | Top-left corner, in pixels from the window's top-left corner. |
+| `width`, `height` | Size in pixels. |
 
 ## Functions
 
@@ -26,7 +27,7 @@ Lines are counted from 1.
 ## Example
 
 ```lua
-L.List({ id = "colors", area = { 20, 60, 230, 180 } }),
+L.List({ id = "colors", x = 20, y = 60, width = 210, height = 120 }),
 ```
 
 ```lua

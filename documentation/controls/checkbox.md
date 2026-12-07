@@ -7,7 +7,8 @@ The game's small checkbox. It has no text of its own, so put a [Text](text.md) n
 | Option | Meaning |
 |---|---|
 | `id` | Name. |
-| `area` | `{ left, top, right, bottom }`. 20 × 14 fits the game's checkbox image. |
+| `x`, `y` | Top-left corner, in pixels from the window's top-left corner. |
+| `width`, `height` | Size in pixels. 20 × 14 fits the game's checkbox image. |
 | `tip` | Tooltip. |
 
 ## Functions
@@ -22,8 +23,8 @@ The game's small checkbox. It has no text of its own, so put a [Text](text.md) n
 ## Example
 
 ```lua
-L.Checkbox({ id = "autosave", area = { 20, 64, 40, 78 } }),
-L.Text({ area = { 46, 58, 300, 84 }, text = "Save automatically" }),
+L.Checkbox({ id = "autosave", x = 20, y = 64, width = 20, height = 14 }),
+L.Text({ x = 46, y = 58, width = 254, height = 26, text = "Save automatically" }),
 ```
 
 ```lua

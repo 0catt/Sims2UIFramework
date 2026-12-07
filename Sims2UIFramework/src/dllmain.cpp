@@ -5,6 +5,7 @@
 #include "files.h"
 #include "game.h"
 #include "hook.h"
+#include "images.h"
 #include "log.h"
 #include "luaapi.h"
 #include "uiwindows.h"
@@ -29,6 +30,7 @@ namespace
         RegisterWindowFunctions(api);
         RegisterControlFunctions(api);
         RegisterFileFunctions(api);
+        RegisterImageFunctions(api);
         if (s_setups == 1)
             Log("Sims2UIFramework ready");
     }

@@ -49,6 +49,66 @@ function Sims2UI.ControlId(control)
     return id
 end
 
+Sims2UI.RadioGroups = Sims2UI.RadioGroups or {}
+Sims2UI.RadioMembers = Sims2UI.RadioMembers or {}
+Sims2UI.radioExpected = {}
+
+function Sims2UI.AddRadio(name, group)
+    if Sims2UI.RadioGroups[name] == group then
+        return
+    end
+    Sims2UI.RadioGroups[name] = group
+    local members = Sims2UI.RadioMembers[group]
+    if not members then
+        members = {}
+        Sims2UI.RadioMembers[group] = members
+    end
+    table.insert(members, name)
+end
+
+function Sims2UI.SetRadioState(window, name, checked)
+    if Sims2UI.GetChecked(window, name) == checked then
+        return
+    end
+    Sims2UI.radioExpected[name] = checked and 1 or 0
+    Sims2UI.SetChecked(window, name, checked)
+end
+
+function Sims2UI.SelectRadio(window, name)
+    local members = Sims2UI.RadioMembers[Sims2UI.RadioGroups[name]] or {}
+    for index = 1, table.getn(members) do
+        Sims2UI.SetRadioState(window, members[index], members[index] == name)
+    end
+end
+
+function Sims2UI.GetRadio(window, group)
+    local members = Sims2UI.RadioMembers[group] or {}
+    for index = 1, table.getn(members) do
+        if Sims2UI.GetChecked(window, members[index]) then
+            return members[index]
+        end
+    end
+    return nil
+end
+
+function Sims2UI.HandleRadio(window, control, value)
+    local name = Sims2UI.ControlName(control)
+    if not Sims2UI.RadioGroups[name] then
+        return false
+    end
+    local expected = Sims2UI.radioExpected[name]
+    Sims2UI.radioExpected[name] = nil
+    if expected == value then
+        return true
+    end
+    if value == 0 then
+        Sims2UI.SetRadioState(window, name, true)
+        return true
+    end
+    Sims2UI.SelectRadio(window, name)
+    return false
+end
+
 function Sims2UI.ControlName(id)
     return Sims2UI.NamesById[id] or id
 end
@@ -68,6 +128,58 @@ function Sims2UI.ToHex(number)
     return text
 end
 
+function Sims2UI.ImageFile(path)
+    local full = string.gsub(tostring(path), "\\", "/")
+    if string.find(full, "^%a:/") or string.find(full, "^/") then
+        return full
+    end
+    return string.gsub(GetUserDirectory(), "\\", "/") .. "/Lua/" .. full
+end
+
+Sims2UI.imageKeys = {}
+
+function Sims2UI.LoadImages(paths)
+    if not S2UI_LoadImages then
+        return nil, "this version of Sims2UIFramework cannot load image files"
+    end
+    local images = {}
+    local failed = {}
+    local missing = {}
+    local files = {}
+    for index = 1, table.getn(paths) do
+        local key = Sims2UI.imageKeys[paths[index]]
+        if key then
+            images[paths[index]] = key
+        else
+            table.insert(missing, paths[index])
+            table.insert(files, Sims2UI.ImageFile(paths[index]))
+        end
+    end
+    if table.getn(missing) == 0 then
+        return images, failed
+    end
+    local keys = S2UI_LoadImages(table.concat(files, "\n") .. "\n")
+    local index = 0
+    for key in string.gfind(keys or "", "([^\n]*)\n") do
+        index = index + 1
+        local path = missing[index]
+        if path then
+            if key ~= "" then
+                images[path] = key
+                Sims2UI.imageKeys[path] = key
+            else
+                table.insert(failed, path)
+            end
+        end
+    end
+    return images, failed
+end
+
+function Sims2UI.Image(path)
+    local images = Sims2UI.LoadImages({ path })
+    return images and images[path]
+end
+
 Sims2UI.NotificationSeconds = 30
 
 function Sims2UI.Notify(message, seconds)
@@ -83,8 +195,8 @@ function Sims2UI.Confirm(title, text)
         acceptTip = "Okay",
         closeTip = "Cancel",
         children = {
-            L.Title({ area = { 20, 16, 400, 50 }, text = title }),
-            L.Text({ area = { 24, 58, 396, 120 }, align = "center", text = text }),
+            L.Title({ x = 20, y = 16, width = 380, height = 34, text = title }),
+            L.Text({ x = 24, y = 58, width = 372, height = 62, align = "center", text = text }),
         },
     })
     local confirmed = false
@@ -104,9 +216,13 @@ function Sims2UI.Open(layout, handlers)
         return nil, "Sims2UIFramework.asi is not loaded"
     end
     handlers = handlers or {}
+    Sims2UI.radioExpected = {}
     local function Dispatch(window, event, control, value, code)
         if event == "select" then
             value = value + 1
+        end
+        if event == "check" and Sims2UI.HandleRadio(window, control, value) then
+            return
         end
         local name = Sims2UI.EventHandlers[event] or "OnNotify"
         local handler = handlers[name]

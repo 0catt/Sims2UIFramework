@@ -16,10 +16,20 @@ Generate SimThumbnail inside custom game windows:
 - TS2 Extender
 
 ## Documentation
-I'll improve the documentation as this the mod expands.
+I'll improve the documentation as the mod expands.
 
 - [Installing](documentation/installing.md) - Refer here on how to install
 - [Getting started](documentation/getting-started.md)
+
+When creating an Image control, you can pass your own image files or use the game's existing resources, to use it you have to pass it the `{group,instance}` so the framework can reference the image.
+I've created a tool under [tools/export-game-images](tools/export-game-images) that exports them and gives you the `{group,instance}` so you can use it in your own controls
+
+To run the tool you need:
+
+- Windows with .NET installed
+- The Sims 2 Legacy Collection
+
+You only need to run the .bat, if asked, provide the Legacy Collection installation path.
 
 ## AI Usage
 - Please refer to [AI Policy](ai-policy.md)

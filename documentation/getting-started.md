@@ -21,9 +21,9 @@ function MyMod.OpenWindow()
         width = 400,
         height = 220,
         children = {
-            L.Title({ area = { 20, 16, 380, 50 }, text = "My first window" }),
-            L.Text({ id = "status", area = { 20, 60, 380, 100 }, text = "Press the button." }),
-            L.Button({ id = "hello", area = { 119, 120, 281, 148 }, text = "Say hello" }),
+            L.Title({ x = 20, y = 16, width = 360, height = 34, text = "My first window" }),
+            L.Text({ id = "status", x = 20, y = 60, width = 360, height = 40, text = "Press the button." }),
+            L.Button({ id = "hello", x = 119, y = 120, width = 162, height = 28, text = "Say hello" }),
         },
     })
 
@@ -63,13 +63,19 @@ To add the game's checkmark button next to Close, give the window `accept = "MyM
 
 ### Controls
 
-Everything inside `children` is a control. Each one has an `area`:
+Everything inside `children` is a control. Each one has a position and a size:
+
+```lua
+x = 119, y = 120, width = 162, height = 28
+```
+
+`x` and `y` are where the control's top-left corner goes, measured from the window's top-left corner. `width` and `height` are its size. All four are in pixels.
+
+The older form still works:
 
 ```lua
 area = { left, top, right, bottom }
 ```
-
-These are pixels, measured from the window's top-left corner.
 
 Each control has its own page with its options and a small example:
 
@@ -80,6 +86,7 @@ Each control has its own page with its options and a small example:
 | Button | `L.Button` | [Button](controls/button.md) |
 | Toggle | `L.Toggle` | [Toggle](controls/toggle.md) |
 | Checkbox | `L.Checkbox` | [Checkbox](controls/checkbox.md) |
+| Radio button | `L.Radio` | [Radio button](controls/radio.md) |
 | Image | `L.Image` | [Image](controls/image.md) |
 | Sim thumbnail | `Sims2UI.SetSimThumbnail` | [Sim thumbnail](controls/sim-thumbnail.md) |
 | List | `L.List` | [List](controls/list.md) |

@@ -117,7 +117,35 @@ namespace GameData
         constexpr Method Methods[] = { ParseFile, ParseKey };
     }
 
+    namespace Resources
+    {
+        constexpr uintptr_t GetManager = 0x020DEB5;
+        constexpr uintptr_t GetDirector = 0x01AE18D;
+        constexpr uint32_t ImageType = 0x856DDBAC;
+
+        constexpr uintptr_t ManagerVtable = 0x0E60274;
+        constexpr Method RegisterPackage = { 27, 0x01E36E0 };
+        constexpr Method ManagerMethods[] = { RegisterPackage };
+
+        constexpr uintptr_t DirectorVtable = 0x0D9B84C;
+        constexpr Method GetClassObject = { 3, 0x0145702 };
+        constexpr Method DirectorMethods[] = { GetClassObject };
+
+        constexpr uint32_t PackageClass = 0x086D4A89;
+        constexpr uint32_t PackageInterface = 0x656B8F0C;
+        constexpr uintptr_t PackageVtable = 0x0E5FD48;
+        constexpr Method PackageInit = { 3, 0x01D3DBC };
+        constexpr Method PackageSetPath = { 12, 0x01D450D };
+        constexpr Method PackageMethods[] = { PackageInit, PackageSetPath };
+    }
+
     constexpr MethodTable Tables[] = {
+        { "Resource manager", Resources::ManagerVtable, Resources::ManagerMethods,
+          static_cast<int>(std::size(Resources::ManagerMethods)) },
+        { "COM director", Resources::DirectorVtable, Resources::DirectorMethods,
+          static_cast<int>(std::size(Resources::DirectorMethods)) },
+        { "Package file", Resources::PackageVtable, Resources::PackageMethods,
+          static_cast<int>(std::size(Resources::PackageMethods)) },
         { "UI script service", ScriptService::Vtable, ScriptService::Methods,
           static_cast<int>(std::size(ScriptService::Methods)) },
         { "Button", Button::Vtable, Button::Methods, static_cast<int>(std::size(Button::Methods)) },

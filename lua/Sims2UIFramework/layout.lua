@@ -9,6 +9,7 @@ Layout.Images = {
     Dialog = "{499db772,a9500615}",
     WideButton = "{499db772,a9500630}",
     Checkbox = "{499db772,ac76e160}",
+    Radio = "{499db772,ac76e165}",
     Close = "{499db772,ac76e205}",
     Accept = "{499db772,ac76e180}",
     Slider = "{499db772,ca200785}",
@@ -35,8 +36,21 @@ function Layout.Id(id)
     return "0x" .. string.lower(Sims2UI.ToHex(Sims2UI.ControlId(id)))
 end
 
-function Layout.Area(area)
+function Layout.Area(options)
+    local area = options.area
+    if not area then
+        area = { options.x, options.y, options.x + options.width, options.y + options.height }
+    end
     return "(" .. area[1] .. "," .. area[2] .. "," .. area[3] .. "," .. area[4] .. ")"
+end
+
+function Layout.Place(options, target)
+    target.area = options.area
+    target.x = options.x
+    target.y = options.y
+    target.width = options.width
+    target.height = options.height
+    return target
 end
 
 function Layout.Quote(text)
@@ -54,15 +68,15 @@ end
 
 function Layout.Text(options)
     return "   <LEGACY clsid=GZWinText iid=IGZWinText id=" .. Layout.Id(options.id) ..
-        " area=" .. Layout.Area(options.area) .. " fillcolor=(0,128,0) caption=\"" .. Layout.Quote(options.text) ..
+        " area=" .. Layout.Area(options) .. " fillcolor=(0,128,0) caption=\"" .. Layout.Quote(options.text) ..
         "\" " .. Layout.Flags .. " font=" .. (options.font or "GenBodyMedium") .. " align=" .. (options.align or "lefttop") ..
         " notify=no wrapped=" .. Layout.YesNo(options.wrapped ~= false) .. " opaque=no forecolor=" .. Layout.Ink ..
         " bkgcolor=(0,0,0) gutters=(3,5) textoffsets=(0,0) >"
 end
 
 function Layout.Title(options)
-    return Layout.Text({ id = options.id, area = options.area, text = options.text, font = "GenHeader",
-        align = "centertop", wrapped = false })
+    return Layout.Text(Layout.Place(options, { id = options.id, text = options.text, font = "GenHeader",
+        align = "centertop", wrapped = false }))
 end
 
 function Layout.Button(options)
@@ -74,7 +88,7 @@ function Layout.Button(options)
     local tip = options.tip or ""
     local image = ""
     if hasImage then
-        image = " image=" .. (options.image or Layout.Images.WideButton)
+        image = " image=" .. (Layout.ImageRef(options.image) or Layout.Images.WideButton)
     end
     local flags = Layout.Flags
     if options.enabled == false then
@@ -84,7 +98,7 @@ function Layout.Button(options)
         flags = string.gsub(flags, "winflag_visible=yes", "winflag_visible=no")
     end
     return "   <LEGACY clsid=GZWinBtn iid=IGZWinBtn id=" .. Layout.Id(options.id) ..
-        " area=" .. Layout.Area(options.area) .. " fillcolor=(192,192,192) caption=\"" .. Layout.Quote(options.text) ..
+        " area=" .. Layout.Area(options) .. " fillcolor=(192,192,192) caption=\"" .. Layout.Quote(options.text) ..
         "\" " .. flags .. image .. " font=GenButton " ..
         Layout.FontColors .. " toggle=off triggerondown=off showcaption=" .. Layout.YesNo(showCaption) ..
         " fill=" .. Layout.YesNo(hasImage) .. " autosize=no wrapcaption=no shiftcaption=yes tips=" .. Layout.YesNo(tip ~= "") ..
@@ -94,27 +108,41 @@ function Layout.Button(options)
 end
 
 function Layout.Toggle(options)
-    return Layout.Button({ id = options.id, area = options.area, text = options.text, tip = options.tip,
-        style = "toggle" })
+    return Layout.Button(Layout.Place(options, { id = options.id, text = options.text, tip = options.tip,
+        style = "toggle" }))
+end
+
+function Layout.Radio(options)
+    Sims2UI.AddRadio(options.id, options.group)
+    return Layout.Button(Layout.Place(options, { id = options.id, text = "", tip = options.tip, style = "radiocheck",
+        image = Layout.Images.Radio, showCaption = false }))
 end
 
 function Layout.Checkbox(options)
-    return Layout.Button({ id = options.id, area = options.area, text = "", tip = options.tip, style = "radiocheck",
-        image = Layout.Images.Checkbox, showCaption = false })
+    return Layout.Button(Layout.Place(options, { id = options.id, text = "", tip = options.tip, style = "radiocheck",
+        image = Layout.Images.Checkbox, showCaption = false }))
+end
+
+function Layout.ImageRef(image)
+    if not image or string.sub(image, 1, 1) == "{" then
+        return image
+    end
+    return Sims2UI.Image(image)
 end
 
 function Layout.Image(options)
+    local image = Layout.ImageRef(options.image)
     return "   <LEGACY clsid=GZWinBMP iid=IGZWinBMP id=" .. Layout.Id(options.id) ..
-        " area=" .. Layout.Area(options.area) .. " fillcolor=(0,0,0) winflag_visible=" ..
+        " area=" .. Layout.Area(options) .. " fillcolor=(0,0,0) winflag_visible=" ..
         Layout.YesNo(options.visible ~= false) .. " winflag_enabled=yes " ..
         "winflag_moveable=yes winflag_sortable=no winflag_pbuff=yes winflag_pbufftrans=yes winflag_pbufferase=yes " ..
         "winflag_alphablend=yes winflag_acceptfocus=no winflag_mousetrans=yes winflag_ignoremouse=no " ..
-        (options.image and ("image=" .. options.image .. " ") or "") .. "notify=no transparentbkg=no edgeimage=" .. Layout.YesNo(options.edge ~= false) .. " >"
+        (image and ("image=" .. image .. " ") or "") .. "notify=no transparentbkg=no edgeimage=" .. Layout.YesNo(options.edge ~= false) .. " >"
 end
 
 function Layout.List(options)
     return "   <LEGACY clsid=GZWinListBox iid=IGZWinListBox id=" .. Layout.Id(options.id) ..
-        " area=" .. Layout.Area(options.area) .. " fillcolor=(255,255,255) " .. Layout.Flags ..
+        " area=" .. Layout.Area(options) .. " fillcolor=(255,255,255) " .. Layout.Flags ..
         " vscrollbar=yes hscrollbar=no colorfontnormal=" .. Layout.Ink .. " colorfontdisabled=" .. Layout.DisabledInk ..
         " colorfonthilited=(255,255,255) highlightcolor=(17,34,102) outlinecolor=(119,136,255)(255,255,255) " ..
         "sunken=yes outline=yes scrollbargutters=(3,0) gutters=(3,1) sort=no drop=no initselection=-1 >"
@@ -122,7 +150,7 @@ end
 
 function Layout.Slider(options)
     return "   <LEGACY clsid=GZWinSlider iid=IGZWinSlider id=" .. Layout.Id(options.id) ..
-        " area=" .. Layout.Area(options.area) .. " fillcolor=(0,0,0) " .. Layout.Flags ..
+        " area=" .. Layout.Area(options) .. " fillcolor=(0,0,0) " .. Layout.Flags ..
         " minmaxvalue=(" .. (options.min or 0) .. "," .. (options.max or 100) .. ") direction=horizontal image=" ..
         Layout.Images.Slider .. " initvalue=" .. (options.value or 0) .. " >"
 end
@@ -132,7 +160,7 @@ function Layout.Input(options)
     local maxLength = options.maxLength or 64
     local text = Layout.Quote(options.text)
     return "   <LEGACY clsid=GZWinTextEdit iid=IGZWinTextEdit id=" .. Layout.Id(options.id) ..
-        " area=" .. Layout.Area(options.area) .. " fillcolor=(255,255,255) caption=\"" .. text .. "\" " ..
+        " area=" .. Layout.Area(options) .. " fillcolor=(255,255,255) caption=\"" .. text .. "\" " ..
         Layout.Flags .. " editable=yes wrapped=" .. Layout.YesNo(not singleLine) .. " hscrollbar=no vscrollbar=" ..
         Layout.YesNo(not singleLine) .. " outline=yes opaque=yes caretvisible=yes allowinsert=yes allowundo=yes " ..
         "singleline=" .. Layout.YesNo(singleLine) .. " notifyonreturn=yes notifyonchange=yes font=GenBodyMedium " ..
@@ -143,13 +171,13 @@ end
 
 function Layout.CloseButton(width, height, left, tip)
     left = left or (math.floor(width / 2) - 21)
-    return Layout.Button({ id = Sims2UI.CloseButton, area = { left, height - 40, left + 42, height - 7 },
+    return Layout.Button({ id = Sims2UI.CloseButton, x = left, y = height - 40, width = 42, height = 33,
         text = tip or "Close", image = Layout.Images.Close, showCaption = false, tip = tip or "Close" })
 end
 
 function Layout.AcceptButton(id, width, height, left, tip)
     left = left or (math.floor(width / 2) - 21)
-    return Layout.Button({ id = id, area = { left, height - 40, left + 42, height - 7 },
+    return Layout.Button({ id = id, x = left, y = height - 40, width = 42, height = 33,
         text = tip or "Accept", image = Layout.Images.Accept, showCaption = false, tip = tip or "Accept" })
 end
 
@@ -169,7 +197,8 @@ function Layout.Window(options)
             ") fillcolor=(0,0,0) wparam=\"0x0300d422,uint32,1\" winflag_visible=yes winflag_enabled=yes " ..
             "winflag_moveable=yes winflag_sortable=no winflag_pbuff=yes winflag_pbufftrans=yes winflag_pbufferase=yes " ..
             "winflag_alphablend=yes winflag_acceptfocus=yes winflag_mousetrans=no winflag_ignoremouse=no image=" ..
-            (options.background or Layout.Images.Dialog) .. " notify=no transparentbkg=no edgeimage=yes >",
+            (Layout.ImageRef(options.background) or Layout.Images.Dialog) .. " notify=no transparentbkg=no edgeimage=" ..
+            Layout.YesNo(options.edge ~= false) .. " >",
     }
     local children = options.children or {}
     for index = 1, table.getn(children) do

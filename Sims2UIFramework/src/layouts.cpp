@@ -33,17 +33,6 @@ namespace
     std::map<uint32_t, std::string> s_files;
     uint32_t s_nextLayout = kFirstTextLayout;
 
-    std::string LayoutFolder()
-    {
-        char temp[MAX_PATH] = {};
-        DWORD length = GetTempPathA(MAX_PATH, temp);
-        if (length == 0 || length >= MAX_PATH)
-            return {};
-        std::string folder = std::string(temp) + "Sims2UIFramework";
-        CreateDirectoryA(folder.c_str(), nullptr);
-        return folder;
-    }
-
     void* __fastcall ParseKey(void* service, void*, const ResourceKey* key)
     {
         if (key && key->group == kLayoutGroup)
@@ -66,6 +55,17 @@ namespace
     }
 }
 
+std::string FrameworkTempFolder()
+{
+    char temp[MAX_PATH] = {};
+    DWORD length = GetTempPathA(MAX_PATH, temp);
+    if (length == 0 || length >= MAX_PATH)
+        return {};
+    std::string folder = std::string(temp) + "Sims2UIFramework";
+    CreateDirectoryA(folder.c_str(), nullptr);
+    return folder;
+}
+
 bool InstallLayoutHook()
 {
     auto* slot = reinterpret_cast<void**>(Game::Address(Service::Vtable)) + Service::ParseKey.slot;
@@ -85,7 +85,7 @@ uint32_t AddTextLayout(const char* text)
 {
     if (!s_originalParseKey)
         return 0;
-    std::string folder = LayoutFolder();
+    std::string folder = FrameworkTempFolder();
     if (folder.empty())
         return 0;
 

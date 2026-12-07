@@ -4,7 +4,7 @@ A wide button that stays pressed in or out when clicked.
 
 ## Options
 
-`id`, `area`, `text` and `tip`, like a [Button](button.md).
+`id`, `x`, `y`, `width`, `height`, `text` and `tip`, like a [Button](button.md).
 
 ## Functions
 
@@ -19,7 +19,7 @@ A wide button that stays pressed in or out when clicked.
 ## Example
 
 ```lua
-L.Toggle({ id = "music", area = { 20, 60, 182, 88 }, text = "Music" }),
+L.Toggle({ id = "music", x = 20, y = 60, width = 162, height = 28, text = "Music" }),
 ```
 
 ```lua

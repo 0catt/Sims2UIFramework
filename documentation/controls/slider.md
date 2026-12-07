@@ -7,7 +7,8 @@ The game's horizontal slider.
 | Option | Meaning |
 |---|---|
 | `id` | Name. |
-| `area` | `{ left, top, right, bottom }`. 12 pixels high fits the game's slider. |
+| `x`, `y` | Top-left corner, in pixels from the window's top-left corner. |
+| `width`, `height` | Size in pixels. 12 pixels high fits the game's slider. |
 | `min`, `max` | Range. Default 0 to 100. |
 | `value` | Starting value. |
 
@@ -25,7 +26,7 @@ The game's horizontal slider.
 ## Example
 
 ```lua
-L.Slider({ id = "volume", area = { 20, 70, 270, 82 }, min = 0, max = 10, value = 5 }),
+L.Slider({ id = "volume", x = 20, y = 70, width = 250, height = 12, min = 0, max = 10, value = 5 }),
 ```
 
 ```lua

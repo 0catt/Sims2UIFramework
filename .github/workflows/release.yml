@@ -42,7 +42,7 @@ jobs:
           New-Item -ItemType Directory -Force "$stage/TSBin", "$stage/Lua/Sims2UIFramework" | Out-Null
           Copy-Item bin/Release/Sims2UIFramework.asi "$stage/TSBin/"
           Copy-Item lua/Sims2UIFramework/*.lua "$stage/Lua/Sims2UIFramework/"
-          Copy-Item tests/uitest.lua "$stage/Lua/Sims2UIFramework/"
+          Copy-Item tests/uitest.lua, tests/uitest.png, tests/uitest_background_preview.png, tests/uitest_button_preview.png "$stage/Lua/Sims2UIFramework/"
           Push-Location $stage
           7z a "../$name.zip" TSBin Lua
           Pop-Location
