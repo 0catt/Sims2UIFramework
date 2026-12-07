@@ -67,6 +67,6 @@ RegisterCheat("uitest", "uitest: Opens the Sims2UI test window.", function()
     end
     local ok, problem = Sims2UITest.Open()
     if not ok then
-        Sims2UI.Notify("test window failed: " .. tostring(problem))
+        Sims2UI.Notify("Sims2UI test: window failed: " .. tostring(problem))
     end
 end)

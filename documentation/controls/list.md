@@ -26,14 +26,14 @@ Lines are counted from 1.
 ## Example
 
 ```lua
-L.List({ id = "seasons", area = { 20, 60, 230, 180 } }),
+L.List({ id = "colors", area = { 20, 60, 230, 180 } }),
 ```
 
 ```lua
 OnOpen = function(window)
-    Sims2UI.ListAdd(window, "seasons", "Spring")
-    Sims2UI.ListAdd(window, "seasons", "Summer")
-    Sims2UI.ListSetSelected(window, "seasons", 1)
+    Sims2UI.ListAdd(window, "colors", "Red")
+    Sims2UI.ListAdd(window, "colors", "Blue")
+    Sims2UI.ListSetSelected(window, "colors", 1)
 end,
 OnSelect = function(window, control, line)
     Sims2UI.SetText(window, "status", "Picked line " .. line)

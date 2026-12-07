@@ -86,6 +86,8 @@ Each control has its own page with its options and a small example:
 | Slider | `L.Slider` | [Slider](controls/slider.md) |
 | Text input | `L.Input` | [Text input](controls/input.md) |
 
+To show a message without a window, see [Notifications](notifications.md). To ask a yes/no question, see [Confirm](confirm.md).
+
 ### Names
 
 Give a control a name with `id` if you want to change it or react to it later:

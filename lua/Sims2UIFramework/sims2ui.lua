@@ -70,8 +70,33 @@ end
 
 Sims2UI.NotificationSeconds = 30
 
-function Sims2UI.Notify(message)
-    nUI.ShowTextNotification(1, "Sims2UI: " .. tostring(message), 0, 0, Sims2UI.NotificationSeconds, 0)
+function Sims2UI.Notify(message, seconds)
+    nUI.ShowTextNotification(1, tostring(message), 0, 0, seconds or Sims2UI.NotificationSeconds, 0)
+end
+
+function Sims2UI.Confirm(title, text)
+    local L = Sims2UI.Layout
+    local layout = L.Window({
+        width = 420,
+        height = 180,
+        accept = "Sims2UI_ConfirmAccept",
+        acceptTip = "Okay",
+        closeTip = "Cancel",
+        children = {
+            L.Title({ area = { 20, 16, 400, 50 }, text = title }),
+            L.Text({ area = { 24, 58, 396, 120 }, align = "center", text = text }),
+        },
+    })
+    local confirmed = false
+    Sims2UI.Open(layout, {
+        OnClick = function(window, control)
+            if control == "Sims2UI_ConfirmAccept" then
+                confirmed = true
+                Sims2UI.Close(window)
+            end
+        end,
+    })
+    return confirmed
 end
 
 function Sims2UI.Open(layout, handlers)
@@ -96,7 +121,7 @@ function Sims2UI.Open(layout, handlers)
         end
         local ok, problem = pcall(handler, window, Sims2UI.ControlName(control), value, code)
         if not ok then
-            Sims2UI.Notify(problem)
+            Sims2UI.Notify("Sims2UI: " .. tostring(problem))
         end
     end
     if type(layout) == "string" then
@@ -205,8 +230,8 @@ end
 RegisterCheat("reloadlua", "reloadlua: Reloads every Lua file in the Lua folder.", function()
     local loaded, failed = Sims2UI.ReloadLua()
     if table.getn(failed) == 0 then
-        Sims2UI.Notify("reloaded " .. loaded .. " Lua files.")
+        Sims2UI.Notify("Sims2UI: reloaded " .. loaded .. " Lua files.")
     else
-        Sims2UI.Notify("reloaded " .. loaded .. " Lua files, " .. table.getn(failed) .. " failed: " .. table.concat(failed, "; "))
+        Sims2UI.Notify("Sims2UI: reloaded " .. loaded .. " Lua files, " .. table.getn(failed) .. " failed: " .. table.concat(failed, "; "))
     end
 end)
