@@ -62,7 +62,7 @@ end
 
 RegisterCheat("uitest", "uitest: Opens the Sims2UI test window.", function()
     if not Sims2UI or not Sims2UI.Available() or not Sims2UI.Layout then
-        nUI.ShowTextNotification(1, "Sims2UI test: the framework is not loaded (asi, sims2ui.lua or layout.lua missing).")
+        nUI.ShowTextNotification(1, "Sims2UI test: the framework is not loaded (asi, sims2ui.lua or layout.lua missing).", 0, 0, 30, 0)
         return
     end
     local ok, problem = Sims2UITest.Open()

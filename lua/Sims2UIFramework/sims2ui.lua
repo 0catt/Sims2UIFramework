@@ -68,8 +68,10 @@ function Sims2UI.ToHex(number)
     return text
 end
 
+Sims2UI.NotificationSeconds = 30
+
 function Sims2UI.Notify(message)
-    nUI.ShowTextNotification(1, "Sims2UI: " .. tostring(message))
+    nUI.ShowTextNotification(1, "Sims2UI: " .. tostring(message), 0, 0, Sims2UI.NotificationSeconds, 0)
 end
 
 function Sims2UI.Open(layout, handlers)
