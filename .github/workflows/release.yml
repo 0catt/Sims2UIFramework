@@ -1,0 +1,61 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: microsoft/setup-msbuild@v2
+
+      - name: Read version
+        id: version
+        shell: pwsh
+        run: |
+          $line = Select-String -Path Sims2UIFramework/src/version.h -Pattern 'kFrameworkVersion = "([^"]+)"'
+          $version = $line.Matches[0].Groups[1].Value
+          if ($env:GITHUB_REF_TYPE -eq "tag" -and $env:GITHUB_REF_NAME -ne "v$version") {
+            Write-Error "Tag $env:GITHUB_REF_NAME does not match version.h ($version)"
+            exit 1
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Build
+        shell: pwsh
+        run: |
+          msbuild Sims2UIFramework/Sims2UIFramework.vcxproj -p:Configuration=Release -p:Platform=Win32 -p:PlatformToolset=v143 "-p:SolutionDir=$env:GITHUB_WORKSPACE\" -m -nologo
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $name = "Sims2UIFramework-v${{ steps.version.outputs.version }}"
+          $stage = "stage"
+          New-Item -ItemType Directory -Force "$stage/TSBin", "$stage/Lua/Sims2UIFramework" | Out-Null
+          Copy-Item bin/Release/Sims2UIFramework.asi "$stage/TSBin/"
+          Copy-Item lua/Sims2UIFramework/*.lua "$stage/Lua/Sims2UIFramework/"
+          Copy-Item tests/uitest.lua "$stage/Lua/Sims2UIFramework/"
+          Push-Location $stage
+          7z a "../$name.zip" TSBin Lua
+          Pop-Location
+          "ZIP=$name.zip" >> $env:GITHUB_ENV
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ZIP }}
+          path: ${{ env.ZIP }}
+
+      - name: Draft release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          files: ${{ env.ZIP }}
