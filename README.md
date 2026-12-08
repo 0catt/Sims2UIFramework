@@ -10,6 +10,24 @@ Generate SimThumbnail inside custom game windows:
 
 ![Example](documentation/simthumbnail.png)
 
+Mod bar: 
+
+![Example](documentation/modbar.png)
+
+A configurable & customizable mod bar where mod creators can add to the Game's UI, thee game doesn't easily allow the creation of UI elements inside the existing UI so this is to help mitigate that. 
+Allows you to create settings for your mods and save them. 
+Eg:
+- `Sims2UI.GetModSetting(mod, key, default)` Get the saved settings
+- `Sims2UI.SetModSetting(mod, key, value)` Set the setting. 
+
+They are saved in a shared .ini filed like this: 
+
+```ini
+[mymod]
+count = 3
+```
+
+
 ## Requirements
 
 - The Sims 2 Legacy Collection (Ultimate collection & Disc versions are not currently supported, working on it)
