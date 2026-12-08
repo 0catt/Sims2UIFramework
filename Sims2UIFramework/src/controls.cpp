@@ -256,7 +256,9 @@ namespace
         void* service = ThumbnailService();
         if (!service)
             return ReturnError(lua, "S2UI_SetSimThumbnail: the thumbnail service is not available");
-        uint32_t sim = static_cast<uint32_t>(lua.ToInteger(3));
+        uint32_t sim = 0;
+        if (!lua.ToUnsigned(3, sim))
+            return ReturnError(lua, "S2UI_SetSimThumbnail: the Sim GUID is not a number");
         void* head = nullptr;
         bool rendered = Game::CallVirtual<bool>(service, Thumbnails::RenderSimThumbnail.slot, sim, width, height,
                                                 Thumbnails::ImageInterface, &head, 1u, 1u);

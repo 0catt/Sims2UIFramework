@@ -34,6 +34,7 @@ namespace
         { "TemplateDestructor", 0x06C96E1, "56 8B F1 E8 38 FD FF FF F6 44 24 08 01 74 0A 6A 1C 56 E8 2C AF 15 00 59 59 8B C6 5E" },
         { "TemplateButton", 0x07BFF11, "81 7C 24 04 00 20 00 00 0F 85 D1 25 FF FF E8 05 00 00 00 B0" },
         { "UIServiceManager", 0x020E031, "55 8B EC 51 A1 ?? ?? ?? ?? 85 C0 75 1C 8D 4D FC E8" },
+        { "WindowManager", 0x09C5BD6, "55 8B EC 51 A1 ?? ?? ?? ?? 85 C0 75 1D 8D 4D FC E8" },
         { "RenderSimThumbnail", 0x0729F2E, "B8 ?? ?? ?? ?? E8 ?? ?? ?? ?? 83 EC 3C 53 56 57 8B D9 E8" },
     };
 
@@ -47,6 +48,7 @@ namespace
 
     constexpr size_t kDialogWindowOffset = 0x8;
     constexpr int kWindowSlotGetChildAs = 45;
+    constexpr int kInterfaceSlotAddRef = 1;
     constexpr int kInterfaceSlotRelease = 2;
     constexpr uint32_t kTextInterface = 0x212CDC1F;
     constexpr int kTextSlotSetCaption = 4;
@@ -55,7 +57,23 @@ namespace
     constexpr int kWindowSlotSetFlag = 83;
     constexpr uintptr_t kWindowSetFlag = 0x0932C88;
     constexpr uintptr_t kButtonSetFlag = 0x093621D;
+    constexpr uintptr_t kTextEditSetFlag = 0x09514E0;
     constexpr uint32_t kWindowFlagVisible = 0x1;
+
+    constexpr uintptr_t kWindowManager = 0x09C5BD6;
+    constexpr uintptr_t kWindowManagerVtable = 0x0E5B240;
+    constexpr int kManagerSlotRoot = 3;
+    constexpr uintptr_t kWindowVtable = 0x0E52F54;
+    constexpr int kWindowSlotParent = 11;
+    constexpr int kWindowSlotAddChild = 19;
+    constexpr int kWindowSlotRemoveChild = 20;
+    constexpr int kWindowSlotArea = 56;
+    constexpr int kWindowSlotSetArea = 63;
+    constexpr int kWindowSlotFindRecursive = 39;
+    constexpr int kWindowSlotForEachChild = 40;
+    constexpr int kWindowSlotId = 78;
+    constexpr int kWindowSlotHasFlag = 82;
+    constexpr int kWindowSlotMoveChildDown = 34;
 
     constexpr uintptr_t kGameNew = 0x0824632;
     constexpr uintptr_t kBaseDialogCtor = 0x07BAA07;
@@ -76,6 +94,24 @@ namespace
         { 1, 0x018E960 },
         { 2, 0x01AD37A },
         { 4, 0x01ACF84 },
+    };
+
+    constexpr VtableSlot kWindowManagerSlots[] = {
+        { 3, 0x01674D0 },
+    };
+
+    constexpr VtableSlot kWindowSlots[] = {
+        { 11, 0x01DFF70 },
+        { 19, 0x093061A },
+        { 20, 0x09307CC },
+        { 34, 0x09307D1 },
+        { 39, 0x0931546 },
+        { 40, 0x0931405 },
+        { 56, 0x0931190 },
+        { 63, 0x062AB36 },
+        { 78, 0x0149CF0 },
+        { 82, 0x0931733 },
+        { 83, 0x0932C88 },
     };
 
     constexpr VtableSlot kTemplateSlots[] = {
@@ -228,6 +264,10 @@ namespace Game
             return false;
         if (!CheckSlots("Game string", kStringVtable, kStringSlots, std::size(kStringSlots)))
             return false;
+        if (!CheckSlots("Window manager", kWindowManagerVtable, kWindowManagerSlots, std::size(kWindowManagerSlots)))
+            return false;
+        if (!CheckSlots("Window", kWindowVtable, kWindowSlots, std::size(kWindowSlots)))
+            return false;
 
         for (const GameData::MethodTable& table : GameData::Tables)
         {
@@ -338,6 +378,23 @@ namespace Game
         return child;
     }
 
+    void AddRef(void* object)
+    {
+        if (object)
+            CallVirtual<uint32_t>(object, kInterfaceSlotAddRef);
+    }
+
+    bool IsWindowAttached(void* window)
+    {
+        void* root = RootWindow();
+        for (void* current = window; current; current = CallVirtual<void*>(current, kWindowSlotParent))
+        {
+            if (current == root)
+                return true;
+        }
+        return false;
+    }
+
     void Release(void* object)
     {
         if (object)
@@ -378,7 +435,8 @@ namespace Game
             return false;
         }
 
-        bool ok = SlotIs(child, kWindowSlotSetFlag, kWindowSetFlag) || SlotIs(child, kWindowSlotSetFlag, kButtonSetFlag);
+        bool ok = SlotIs(child, kWindowSlotSetFlag, kWindowSetFlag) || SlotIs(child, kWindowSlotSetFlag, kButtonSetFlag) ||
+            SlotIs(child, kWindowSlotSetFlag, kTextEditSetFlag);
         if (ok)
             CallVirtual<uint32_t>(child, kWindowSlotSetFlag, kWindowFlagVisible, visible);
         else
@@ -386,5 +444,250 @@ namespace Game
 
         Release(child);
         return ok;
+    }
+
+    void* RootWindow()
+    {
+        using Fn = void*(__cdecl*)();
+        void* manager = reinterpret_cast<Fn>(s_base + kWindowManager)();
+        if (!manager)
+            return nullptr;
+        return CallVirtual<void*>(manager, kManagerSlotRoot);
+    }
+
+    bool AddChildWindow(void* parent, void* child)
+    {
+        if (!parent || !child)
+            return false;
+        return CallVirtual<bool>(parent, kWindowSlotAddChild, child);
+    }
+
+    void RemoveFromParent(void* window)
+    {
+        if (!window)
+            return;
+        void* parent = CallVirtual<void*>(window, kWindowSlotParent);
+        if (parent)
+            CallVirtual<bool>(parent, kWindowSlotRemoveChild, window);
+    }
+
+    bool GetWindowArea(void* window, int32_t area[4])
+    {
+        if (!window)
+            return false;
+        const int32_t* current = CallVirtual<const int32_t*>(window, kWindowSlotArea);
+        if (!current)
+            return false;
+        std::memcpy(area, current, sizeof(int32_t) * 4);
+        return true;
+    }
+
+    void* FindWindowById(uint32_t id)
+    {
+        void* root = RootWindow();
+        if (!root)
+            return nullptr;
+        return CallVirtual<void*>(root, kWindowSlotFindRecursive, id);
+    }
+
+    uint32_t WindowId(void* window)
+    {
+        return window ? CallVirtual<uint32_t>(window, kWindowSlotId) : 0;
+    }
+
+    bool IsWindowShown(void* window)
+    {
+        void* root = RootWindow();
+        for (void* current = window; current; current = CallVirtual<void*>(current, kWindowSlotParent))
+        {
+            if (!CallVirtual<bool>(current, kWindowSlotHasFlag, kWindowFlagVisible))
+                return false;
+            if (current == root)
+                return true;
+        }
+        return false;
+    }
+
+    bool GetScreenArea(void* window, int32_t area[4])
+    {
+        if (!GetWindowArea(window, area))
+            return false;
+        void* root = RootWindow();
+        for (void* parent = CallVirtual<void*>(window, kWindowSlotParent); parent && parent != root;
+             parent = CallVirtual<void*>(parent, kWindowSlotParent))
+        {
+            int32_t parentArea[4] = {};
+            if (!GetWindowArea(parent, parentArea))
+                return false;
+            area[0] += parentArea[0];
+            area[1] += parentArea[1];
+            area[2] += parentArea[0];
+            area[3] += parentArea[1];
+        }
+        return true;
+    }
+
+    struct ChildVisitor
+    {
+        void** vtable;
+        void (*visit)(void* child, void* context);
+        void* context;
+    };
+
+    bool __fastcall VisitChild(ChildVisitor* visitor, void*, void* child)
+    {
+        visitor->visit(child, visitor->context);
+        return false;
+    }
+
+    void ForEachChild(void* window, void (*visit)(void* child, void* context), void* context)
+    {
+        if (!window)
+            return;
+        static void* vtable[] = { reinterpret_cast<void*>(&VisitChild) };
+        ChildVisitor visitor{ vtable, visit, context };
+        CallVirtual<void*>(window, kWindowSlotForEachChild, &visitor);
+    }
+
+    struct ChildOrder
+    {
+        void* window;
+        void* other;
+        int index;
+        int windowIndex;
+        int otherIndex;
+    };
+
+    void CountChild(void* child, void* context)
+    {
+        ChildOrder* order = static_cast<ChildOrder*>(context);
+        if (child == order->window)
+            order->windowIndex = order->index;
+        if (child == order->other)
+            order->otherIndex = order->index;
+        order->index++;
+    }
+
+    bool SetScreenArea(void* window, const int32_t area[4])
+    {
+        if (!window)
+            return false;
+        int32_t local[4] = { area[0], area[1], area[2], area[3] };
+        void* root = RootWindow();
+        for (void* parent = CallVirtual<void*>(window, kWindowSlotParent); parent && parent != root;
+             parent = CallVirtual<void*>(parent, kWindowSlotParent))
+        {
+            int32_t parentArea[4] = {};
+            if (!GetWindowArea(parent, parentArea))
+                return false;
+            local[0] -= parentArea[0];
+            local[1] -= parentArea[1];
+            local[2] -= parentArea[0];
+            local[3] -= parentArea[1];
+        }
+        SetWindowArea(window, local);
+        return true;
+    }
+
+    struct OverlapOrder
+    {
+        void* window;
+        int32_t area[4];
+        int index;
+        int windowIndex;
+        int lastIndex;
+    };
+
+    void FindOverlap(void* child, void* context)
+    {
+        OverlapOrder* order = static_cast<OverlapOrder*>(context);
+        int index = order->index++;
+        if (child == order->window)
+        {
+            order->windowIndex = index;
+            return;
+        }
+        int32_t area[4] = {};
+        if (!IsWindowShown(child) || !GetScreenArea(child, area))
+            return;
+        if (area[0] < order->area[2] && order->area[0] < area[2] && area[1] < order->area[3] && order->area[1] < area[3])
+            order->lastIndex = index;
+    }
+
+    bool PlaceUnderArea(void* window, const int32_t area[4])
+    {
+        if (!window)
+            return false;
+        void* parent = CallVirtual<void*>(window, kWindowSlotParent);
+        if (!parent)
+            return false;
+        OverlapOrder order{ window, { area[0], area[1], area[2], area[3] }, 0, -1, -1 };
+        ForEachChild(parent, &FindOverlap, &order);
+        if (order.windowIndex < 0)
+            return false;
+        for (int step = order.windowIndex; step < order.lastIndex; step++)
+        {
+            if (!CallVirtual<bool>(parent, kWindowSlotMoveChildDown, window))
+                return false;
+        }
+        return true;
+    }
+
+    bool RaiseToTop(void* window)
+    {
+        if (!window)
+            return false;
+        void* parent = CallVirtual<void*>(window, kWindowSlotParent);
+        if (!parent)
+            return false;
+        int32_t area[4] = {};
+        if (!GetScreenArea(window, area))
+            return false;
+        RemoveFromParent(window);
+        if (!AddChildWindow(parent, window))
+            return false;
+        SetScreenArea(window, area);
+        return true;
+    }
+
+    bool PlaceBelow(void* window, void* other)
+    {
+        if (!window || !other || window == other)
+            return false;
+        void* parent = CallVirtual<void*>(other, kWindowSlotParent);
+        if (!parent)
+            return false;
+        if (CallVirtual<void*>(window, kWindowSlotParent) != parent)
+        {
+            int32_t area[4] = {};
+            if (!GetScreenArea(window, area))
+                return false;
+            RemoveFromParent(window);
+            if (!AddChildWindow(parent, window))
+                return false;
+            SetScreenArea(window, area);
+        }
+        ChildOrder order{ window, other, 0, -1, -1 };
+        ForEachChild(parent, &CountChild, &order);
+        if (order.windowIndex < 0 || order.otherIndex < 0)
+            return false;
+        for (int step = order.windowIndex; step < order.otherIndex; step++)
+        {
+            if (!CallVirtual<bool>(parent, kWindowSlotMoveChildDown, window))
+                return false;
+        }
+        return true;
+    }
+
+    void SetWindowArea(void* window, const int32_t area[4])
+    {
+        if (window)
+            CallVirtual<void>(window, kWindowSlotSetArea, area);
+    }
+
+    void SetWindowVisible(void* window, bool visible)
+    {
+        if (window)
+            CallVirtual<uint32_t>(window, kWindowSlotSetFlag, kWindowFlagVisible, visible);
     }
 }

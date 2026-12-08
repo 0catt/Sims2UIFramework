@@ -13,6 +13,10 @@ Layout.Images = {
     Close = "{499db772,ac76e205}",
     Accept = "{499db772,ac76e180}",
     Slider = "{499db772,ca200785}",
+    TabFrame = "{499db772,feedfc51}",
+    NumberFrame = "{499db772,e9f50595}",
+    NumberUp = "{499db772,e9f50605}",
+    NumberDown = "{499db772,e9f50600}",
 }
 
 Layout.Flags = "winflag_visible=yes winflag_enabled=yes winflag_moveable=yes winflag_sortable=no winflag_pbuff=no " ..
@@ -118,6 +122,181 @@ function Layout.Radio(options)
         image = Layout.Images.Radio, showCaption = false }))
 end
 
+Layout.TabImageWidth = 42
+Layout.TabImageHeight = 39
+Layout.TabTextWidth = 100
+Layout.TabTextHeight = 28
+Layout.TabCorner = 28
+Layout.TabGap = 0
+Layout.TabLineColor = "(48,57,155)"
+
+function Layout.MoveControl(control, dx, dy, visible)
+    local moved = string.gsub(control, "area=%((%-?%d+),(%-?%d+),(%-?%d+),(%-?%d+)%)", function(left, top, right, bottom)
+        return "area=(" .. (left + dx) .. "," .. (top + dy) .. "," .. (right + dx) .. "," .. (bottom + dy) .. ")"
+    end, 1)
+    if not visible then
+        moved = string.gsub(moved, "winflag_visible=yes", "winflag_visible=no", 1)
+    end
+    return moved
+end
+
+function Layout.ControlIdOf(control)
+    local _, _, hex = string.find(control, "id=0x(%x+)")
+    if not hex then
+        return nil
+    end
+    return tonumber(hex, 16)
+end
+
+function Layout.SplitControls(children)
+    local controls = {}
+    for index = 1, table.getn(children or {}) do
+        for line in string.gfind(children[index], "([^\r\n]+)") do
+            table.insert(controls, line)
+        end
+    end
+    return controls
+end
+
+function Layout.TabLine(left, right, y)
+    return "   <LEGACY clsid=GZWinBMP iid=IGZWinBMP area=(" .. left .. "," .. (y - 1) .. "," .. right .. "," .. y ..
+        ") fillcolor=" .. Layout.TabLineColor ..
+        " winflag_visible=yes winflag_enabled=yes winflag_moveable=yes winflag_sortable=no winflag_pbuff=yes " ..
+        "winflag_pbufftrans=yes winflag_pbufferase=yes winflag_alphablend=yes winflag_acceptfocus=yes " ..
+        "winflag_mousetrans=yes winflag_ignoremouse=no notify=no transparentbkg=no edgeimage=yes >"
+end
+
+function Layout.Tabs(options)
+    local tabs = options.tabs or {}
+    local count = table.getn(tabs)
+    local gap = options.gap or Layout.TabGap
+    local sizes = {}
+    local tabHeight = 0
+    local tabsWidth = 0
+    for index = 1, count do
+        local tab = tabs[index]
+        local width = tab.width or options.tabWidth
+        local height = tab.height or options.tabHeight
+        if tab.image then
+            width = width or Layout.TabImageWidth
+            height = height or Layout.TabImageHeight
+        else
+            width = width or Layout.TabTextWidth
+            height = height or Layout.TabTextHeight
+        end
+        sizes[index] = { width, height }
+        tabsWidth = tabsWidth + width
+        if index > 1 then
+            tabsWidth = tabsWidth + gap
+        end
+        if height > tabHeight then
+            tabHeight = height
+        end
+    end
+    local selected = options.selected or 1
+    local contentX = options.x
+    local contentY = options.y + tabHeight
+    local frameRight = options.x + options.width
+    local tabsLeft = options.x + Layout.TabCorner
+    local tabsRight = tabsLeft + tabsWidth
+    local lines = {}
+    local pages = {}
+    table.insert(lines, Layout.Image({
+        x = options.x,
+        y = contentY - 1,
+        width = options.width,
+        height = options.height - tabHeight + 1,
+        image = options.frame or Layout.Images.TabFrame,
+    }))
+    if not options.frame and frameRight - Layout.TabCorner > tabsRight then
+        table.insert(lines, Layout.TabLine(tabsRight, frameRight - Layout.TabCorner - 1, contentY))
+    end
+    local tabX = tabsLeft
+    for index = 1, count do
+        local tab = tabs[index]
+        local hasImage = tab.image ~= nil
+        table.insert(lines, Layout.Button({
+            id = tab.id,
+            x = tabX,
+            y = contentY - sizes[index][2],
+            width = sizes[index][1],
+            height = sizes[index][2],
+            text = tab.text,
+            tip = tab.tip,
+            image = tab.image,
+            showCaption = not hasImage,
+            style = "toggle",
+        }))
+        tabX = tabX + sizes[index][1]
+        if index < count and gap > 0 then
+            if not options.frame then
+                table.insert(lines, Layout.TabLine(tabX, tabX + gap, contentY))
+            end
+            tabX = tabX + gap
+        end
+        local ids = {}
+        local children = Layout.SplitControls(tab.children)
+        for child = 1, table.getn(children) do
+            local id = Layout.ControlIdOf(children[child])
+            if id then
+                table.insert(ids, id)
+            end
+        end
+        pages[index] = { name = tab.id, ids = ids }
+    end
+    for index = 1, count do
+        local children = Layout.SplitControls(tabs[index].children)
+        for child = 1, table.getn(children) do
+            table.insert(lines, Layout.MoveControl(children[child], contentX, contentY, index == selected))
+        end
+    end
+    Sims2UI.AddTabs(options.id, pages, selected)
+    return table.concat(lines, "\r\n")
+end
+
+Layout.NumberWidth = 44
+Layout.NumberHeight = 21
+
+function Layout.Number(options)
+    local x = options.x
+    local y = options.y
+    local width = options.width or Layout.NumberWidth
+    local height = Layout.NumberHeight
+    local minimum = options.min or 0
+    local maximum = options.max or 100
+    local value = options.value or minimum
+    local digits = string.len(tostring(maximum))
+    if string.len(tostring(minimum)) > digits then
+        digits = string.len(tostring(minimum))
+    end
+    Sims2UI.AddNumber(options.id, minimum, maximum, options.step or 1)
+    local text = tostring(value)
+    local lines = {
+        Layout.Image({ x = x, y = y, width = width, height = height, image = Layout.Images.NumberFrame }),
+        "   <LEGACY clsid=GZWinTextEdit iid=IGZWinTextEdit id=" .. Layout.Id(options.id) ..
+            " area=(" .. (x + 4) .. "," .. (y + 4) .. "," .. (x + width) .. "," .. (y + height - 4) ..
+            ") fillcolor=(255,255,255) caption=\"" .. text .. "\" " .. Layout.Flags ..
+            " editable=yes wrapped=no hscrollbar=no vscrollbar=no outline=no opaque=no caretvisible=yes " ..
+            "allowinsert=yes allowundo=yes singleline=yes notifyonreturn=yes notifyonchange=yes font=OptionsText " ..
+            "initvalue=\"" .. text .. "\" " .. Layout.FontColors .. " caretcolor=" .. Layout.Ink ..
+            " highlightcolor=(0,0,255) maxtext=" .. digits .. " maxglyphs=" .. digits ..
+            " gutters=(3,1) overwrite=no insertindex=0 insertpos=(0,0) caretperiod=1000 maxundo=16384 >",
+        Layout.Button({ id = options.id .. "Up", x = x + width + 4, y = y - 2, width = 20, height = 14,
+            image = Layout.Images.NumberUp, showCaption = false, tip = options.tip }),
+        Layout.Button({ id = options.id .. "Down", x = x + width + 4, y = y + 10, width = 20, height = 14,
+            image = Layout.Images.NumberDown, showCaption = false, tip = options.tip }),
+    }
+    return table.concat(lines, "\r\n")
+end
+
+function Layout.Separator(options)
+    return "   <LEGACY clsid=GZWinBMP iid=IGZWinBMP id=" .. Layout.Id(options.id) .. " area=(" .. options.x .. "," ..
+        options.y .. "," .. (options.x + options.width) .. "," .. (options.y + 1) .. ") fillcolor=" .. Layout.TabLineColor ..
+        " winflag_visible=yes winflag_enabled=yes winflag_moveable=yes winflag_sortable=no winflag_pbuff=yes " ..
+        "winflag_pbufftrans=yes winflag_pbufferase=yes winflag_alphablend=yes winflag_acceptfocus=yes " ..
+        "winflag_mousetrans=yes winflag_ignoremouse=no notify=no transparentbkg=no edgeimage=yes >"
+end
+
 function Layout.Checkbox(options)
     return Layout.Button(Layout.Place(options, { id = options.id, text = "", tip = options.tip, style = "radiocheck",
         image = Layout.Images.Checkbox, showCaption = false }))
@@ -181,29 +360,50 @@ function Layout.AcceptButton(id, width, height, left, tip)
         text = tip or "Accept", image = Layout.Images.Accept, showCaption = false, tip = tip or "Accept" })
 end
 
-function Layout.Window(options)
+function Layout.Frame(options, exact)
     local width = options.width
     local height = options.height
+    local backgroundArea = "(1,1," .. (width + 2) .. "," .. (height + 6)
+    local sortable = "yes"
+    if exact then
+        backgroundArea = "(0,0," .. width .. "," .. height
+        sortable = "no"
+    end
     local lines = {
         "<LEGACY clsid=GZWinGen iid=IGZWinGen id=" .. Layout.Id(options.id) ..
             " area=(0,0," .. width .. "," .. height .. ") fillcolor=(0,0,0) winflag_visible=yes winflag_enabled=yes " ..
-            "winflag_moveable=no winflag_sortable=yes winflag_pbuff=no winflag_pbufftrans=yes winflag_pbufferase=yes " ..
+            "winflag_moveable=no winflag_sortable=" .. sortable .. " winflag_pbuff=no winflag_pbufftrans=yes winflag_pbufferase=yes " ..
             "winflag_alphablend=yes winflag_acceptfocus=yes winflag_mousetrans=no winflag_ignoremouse=no blttype=tiled " ..
             "userdata=0 moveable=no sizeable=no defaultkeys=no closevisible=no gobackvisible=no minmaxvisible=no " ..
             "closedisabled=no gobackdisabled=no minmaxdisabled=no titlebar=no fill=no outline=no paint=yes sidebar=no " ..
             "gutters=(10,10) >",
         "<CHILDREN>",
-        "   <LEGACY clsid=GZWinBMP iid=IGZWinBMP area=(1,1," .. (width + 2) .. "," .. (height + 6) ..
+    }
+    if options.background ~= false then
+        table.insert(lines, "   <LEGACY clsid=GZWinBMP iid=IGZWinBMP area=" .. backgroundArea ..
             ") fillcolor=(0,0,0) wparam=\"0x0300d422,uint32,1\" winflag_visible=yes winflag_enabled=yes " ..
             "winflag_moveable=yes winflag_sortable=no winflag_pbuff=yes winflag_pbufftrans=yes winflag_pbufferase=yes " ..
             "winflag_alphablend=yes winflag_acceptfocus=yes winflag_mousetrans=no winflag_ignoremouse=no image=" ..
             (Layout.ImageRef(options.background) or Layout.Images.Dialog) .. " notify=no transparentbkg=no edgeimage=" ..
-            Layout.YesNo(options.edge ~= false) .. " >",
-    }
+            Layout.YesNo(options.edge ~= false) .. " >")
+    end
     local children = options.children or {}
     for index = 1, table.getn(children) do
         table.insert(lines, children[index])
     end
+    return lines
+end
+
+function Layout.Panel(options)
+    local lines = Layout.Frame(options, true)
+    table.insert(lines, "</CHILDREN>")
+    return table.concat(lines, "\r\n") .. "\r\n"
+end
+
+function Layout.Window(options)
+    local width = options.width
+    local height = options.height
+    local lines = Layout.Frame(options)
     local middle = math.floor(width / 2)
     if options.accept and options.close ~= false then
         table.insert(lines, Layout.AcceptButton(options.accept, width, height, middle - 46, options.acceptTip))

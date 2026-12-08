@@ -23,7 +23,9 @@ Sims2UIFramework keeps the group `a99d8a12` for images loaded from files. Each f
 
 ## Stretching
 
-With `edge = true` the game nine-slices the picture: the corners keep their size, the edges stretch along one axis and the center along both. 
+With `edge = true` the game nine-slices the picture: the corners keep their size, the edges stretch along one axis and the center along both.
+
+With `edge = false` the picture is not stretched. It is drawn at its own size and the rest of the control is filled with black, so give the control the picture's exact size.
 
 ## Functions
 

@@ -27,10 +27,28 @@ namespace Game
     void ReleaseString(void* text);
 
     void* GetChild(void* window, uint32_t childId, uint32_t interfaceId);
+    void AddRef(void* object);
     void Release(void* object);
 
     bool SetChildText(void* window, uint32_t childId, const char* text);
     bool SetChildVisible(void* window, uint32_t childId, bool visible);
+
+    void* RootWindow();
+    bool AddChildWindow(void* parent, void* child);
+    void RemoveFromParent(void* window);
+    bool GetWindowArea(void* window, int32_t area[4]);
+    void SetWindowArea(void* window, const int32_t area[4]);
+    void SetWindowVisible(void* window, bool visible);
+    void* FindWindowById(uint32_t id);
+    uint32_t WindowId(void* window);
+    bool IsWindowShown(void* window);
+    bool IsWindowAttached(void* window);
+    bool GetScreenArea(void* window, int32_t area[4]);
+    void ForEachChild(void* window, void (*visit)(void* child, void* context), void* context);
+    bool PlaceBelow(void* window, void* other);
+    bool PlaceUnderArea(void* window, const int32_t area[4]);
+    bool RaiseToTop(void* window);
+    bool SetScreenArea(void* window, const int32_t area[4]);
 
     template <typename R, typename... Args>
     R CallVirtual(void* object, int slot, Args... args)

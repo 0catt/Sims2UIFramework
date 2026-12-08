@@ -82,6 +82,7 @@ Each control has its own page with its options and a small example:
 | Control | Builder | Page |
 |---|---|---|
 | Window | `L.Window` | [Window](controls/window.md) |
+| Panel | `L.Panel` | [Panel](controls/panel.md) |
 | Text and Title | `L.Text`, `L.Title` | [Text](controls/text.md) |
 | Button | `L.Button` | [Button](controls/button.md) |
 | Toggle | `L.Toggle` | [Toggle](controls/toggle.md) |
@@ -92,8 +93,12 @@ Each control has its own page with its options and a small example:
 | List | `L.List` | [List](controls/list.md) |
 | Slider | `L.Slider` | [Slider](controls/slider.md) |
 | Text input | `L.Input` | [Text input](controls/input.md) |
+| Number box | `L.Number` | [Number box](controls/number.md) |
+| Tabs | `L.Tabs` | [Tabs](controls/tabs.md) |
 
 To show a message without a window, see [Notifications](notifications.md). To ask a yes/no question, see [Confirm](confirm.md).
+
+To add an icon to the bar above the Wants panel, see [Mod bar](mod-bar.md). To add your own tab to the settings window, see [Settings](settings.md).
 
 ### Names
 

@@ -6,6 +6,8 @@
 #include "log.h"
 
 #include <cstring>
+#include <unordered_map>
+#include <windows.h>
 #include <vector>
 
 namespace
@@ -49,11 +51,13 @@ namespace
         Lua lua{ nullptr };
         int handler = 0;
         bool modal = false;
+        bool panel = false;
         bool closeRequested = false;
     };
 
     void* s_vtable[kVtableSlots + 1] = {};
     std::vector<Window*> s_windows;
+    std::vector<Window*> s_closedPanels;
     uint32_t s_loadingLayout = 0;
     int s_nextNumber = 1;
 
@@ -134,8 +138,36 @@ namespace
         }
     }
 
+    void DestroyClosedPanels()
+    {
+        for (Window* window : s_closedPanels)
+        {
+            Game::RemoveFromParent(window->window);
+            Game::CallVirtual<uint32_t>(window->dialog, kSlotRelease);
+            delete window;
+        }
+        s_closedPanels.clear();
+    }
+
+    void ClosePanel(Window& window)
+    {
+        if (window.closeRequested)
+            return;
+        window.closeRequested = true;
+        Game::SetWindowVisible(window.window, false);
+        Dispatch(window, "close", 0, 0, 0);
+        window.lua.Unref(window.handler);
+        std::erase(s_windows, &window);
+        s_closedPanels.push_back(&window);
+    }
+
     void RequestClose(Window& window)
     {
+        if (window.panel)
+        {
+            ClosePanel(window);
+            return;
+        }
         window.closeRequested = true;
         if (window.modal)
             Game::BaseDialogButton(window.dialog, kCloseButton);
@@ -166,6 +198,63 @@ namespace
         if (message->code == kCodeButtonClick && message->control == kCloseButton && !window->closeRequested)
             RequestClose(*window);
         return true;
+    }
+
+    void* LoadDialog(uint32_t layout)
+    {
+        auto* dialog = static_cast<uint8_t*>(Game::New(kDialogSize));
+        if (!dialog)
+            return nullptr;
+
+        std::memset(dialog, 0, kDialogSize);
+        Game::BaseDialogConstruct(dialog);
+        *reinterpret_cast<void**>(dialog) = s_vtable + 1;
+        *reinterpret_cast<void**>(dialog + kSecondVtableOffset) = Game::TemplateDialogSecondVtable();
+        *reinterpret_cast<void**>(dialog + kParentOffset) = nullptr;
+        Game::CallVirtual<uint32_t>(dialog, kSlotAddRef);
+
+        s_loadingLayout = layout;
+        if (!Game::DialogLoad(dialog))
+        {
+            Log("Could not load layout %08X", layout);
+            Game::CallVirtual<uint32_t>(dialog, kSlotRelease);
+            return nullptr;
+        }
+        return dialog;
+    }
+
+    int ShowPanel(const Lua& lua, uint32_t layout, int handler)
+    {
+        DestroyClosedPanels();
+        void* root = Game::RootWindow();
+        if (!root)
+        {
+            Log("Panel: the game has no root window");
+            return 0;
+        }
+        void* dialog = LoadDialog(layout);
+        if (!dialog)
+            return 0;
+
+        auto* window = new Window();
+        window->number = s_nextNumber++;
+        window->dialog = dialog;
+        window->window = Game::DialogWindow(dialog);
+        window->lua = lua;
+        window->handler = handler;
+        window->panel = true;
+        s_windows.push_back(window);
+        Dispatch(*window, "open", 0, 0, 0);
+        if (!Game::AddChildWindow(root, window->window))
+        {
+            Log("Panel %d: the root window refused it", window->number);
+            std::erase(s_windows, window);
+            Game::CallVirtual<uint32_t>(dialog, kSlotRelease);
+            delete window;
+            return 0;
+        }
+        Game::SetWindowVisible(window->window, true);
+        return window->number;
     }
 
     bool ShowWindow(const Lua& lua, uint32_t layout, int handler)
@@ -258,6 +347,296 @@ namespace
         return 1;
     }
 
+    int __cdecl LuaOpenPanel(void* state)
+    {
+        Lua lua = Lua::FromState(state);
+        if (!lua.Valid())
+            return 0;
+        const char* text = lua.Type(1) == LuaType::String ? lua.ToString(1) : nullptr;
+        if (!text || lua.Type(2) != LuaType::Function)
+            return ReturnError(lua, "S2UI_OpenPanel needs layout text and a handler function");
+
+        uint32_t layout = AddTextLayout(text);
+        if (!layout)
+            return ReturnError(lua, "the layout text could not be prepared");
+
+        lua.PushValue(2);
+        int handler = lua.Ref();
+        int number = ShowPanel(lua, layout, handler);
+        RemoveTextLayout(layout);
+        if (!number)
+        {
+            lua.Unref(handler);
+            return ReturnError(lua, "the game could not build the panel");
+        }
+        lua.PushNumber(number);
+        return 1;
+    }
+
+    int __cdecl LuaScreenSize(void* state)
+    {
+        Lua lua = Lua::FromState(state);
+        if (!lua.Valid())
+            return 0;
+        int32_t area[4] = {};
+        if (!Game::GetWindowArea(Game::RootWindow(), area))
+            return ReturnError(lua, "the game has no root window");
+        lua.PushNumber(area[2] - area[0]);
+        lua.PushNumber(area[3] - area[1]);
+        return 2;
+    }
+
+    struct ShownSearch
+    {
+        uint32_t id;
+        void* found;
+        int depth;
+    };
+
+    void SearchShown(void* window, void* context)
+    {
+        ShownSearch* search = static_cast<ShownSearch*>(context);
+        if (search->found || !Game::IsWindowShown(window))
+            return;
+        if (Game::WindowId(window) == search->id)
+        {
+            search->found = window;
+            return;
+        }
+        if (search->depth >= 12)
+            return;
+        search->depth++;
+        Game::ForEachChild(window, &SearchShown, search);
+        search->depth--;
+    }
+
+    void* FindGameWindow(uint32_t id, bool& shown)
+    {
+        void* window = Game::FindWindowById(id);
+        shown = window && Game::IsWindowShown(window);
+        if (!window || shown)
+            return window;
+        ShownSearch search{ id, nullptr, 0 };
+        Game::ForEachChild(Game::RootWindow(), &SearchShown, &search);
+        if (!search.found)
+            return window;
+        shown = true;
+        return search.found;
+    }
+
+    struct RememberedWindow
+    {
+        void* window;
+        DWORD searched;
+    };
+
+    constexpr DWORD kSearchAgainMs = 500;
+    std::unordered_map<uint32_t, RememberedWindow> s_gameWindows;
+
+    void ForgetGameWindows()
+    {
+        for (auto& entry : s_gameWindows)
+            Game::Release(entry.second.window);
+        s_gameWindows.clear();
+    }
+
+    void* RememberedGameWindow(uint32_t id, bool& shown)
+    {
+        const DWORD now = GetTickCount();
+        auto found = s_gameWindows.find(id);
+        if (found != s_gameWindows.end())
+        {
+            RememberedWindow& entry = found->second;
+            if (entry.window && !Game::IsWindowAttached(entry.window))
+            {
+                Game::Release(entry.window);
+                entry.window = nullptr;
+                entry.searched = 0;
+            }
+            const bool recent = entry.searched && now - entry.searched < kSearchAgainMs;
+            if (entry.window)
+            {
+                shown = Game::IsWindowShown(entry.window);
+                if (shown || recent)
+                    return entry.window;
+            }
+            else if (recent)
+            {
+                shown = false;
+                return nullptr;
+            }
+        }
+        void* window = FindGameWindow(id, shown);
+        RememberedWindow& entry = s_gameWindows[id];
+        if (entry.window != window)
+        {
+            Game::AddRef(window);
+            Game::Release(entry.window);
+            entry.window = window;
+        }
+        entry.searched = now;
+        return window;
+    }
+
+    int __cdecl LuaForgetGameWindows(void* state)
+    {
+        Lua lua = Lua::FromState(state);
+        if (!lua.Valid())
+            return 0;
+        ForgetGameWindows();
+        lua.PushBoolean(true);
+        return 1;
+    }
+
+    int __cdecl LuaGameWindowArea(void* state)
+    {
+        Lua lua = Lua::FromState(state);
+        if (!lua.Valid())
+            return 0;
+        uint32_t id = 0;
+        if (!lua.ToUnsigned(1, id))
+            return ReturnError(lua, "not a window id");
+        bool shown = false;
+        void* window = RememberedGameWindow(id, shown);
+        int32_t area[4] = {};
+        if (!window || !Game::GetScreenArea(window, area))
+        {
+            lua.PushNil();
+            return 1;
+        }
+        for (int32_t value : area)
+            lua.PushNumber(value);
+        lua.PushBoolean(shown);
+        return 5;
+    }
+
+    struct DumpContext
+    {
+        int depth;
+        int count;
+    };
+
+    void DumpWindow(void* window, void* context)
+    {
+        DumpContext* dump = static_cast<DumpContext*>(context);
+        if (dump->count >= 2000 || !Game::IsWindowShown(window))
+            return;
+        dump->count++;
+        int32_t area[4] = {};
+        Game::GetScreenArea(window, area);
+        Log("%*s%08X (%d,%d,%d,%d) %dx%d", dump->depth * 2, "", Game::WindowId(window), area[0], area[1], area[2],
+            area[3], area[2] - area[0], area[3] - area[1]);
+        if (dump->depth >= 8)
+            return;
+        dump->depth++;
+        Game::ForEachChild(window, &DumpWindow, dump);
+        dump->depth--;
+    }
+
+    int __cdecl LuaDumpWindows(void* state)
+    {
+        Lua lua = Lua::FromState(state);
+        if (!lua.Valid())
+            return 0;
+        DumpContext dump{ 0, 0 };
+        const char* label = lua.Type(1) == LuaType::String ? lua.ToString(1) : "";
+        Log("Game windows (shown only) %s:", label ? label : "");
+        Game::ForEachChild(Game::RootWindow(), &DumpWindow, &dump);
+        lua.PushNumber(dump.count);
+        return 1;
+    }
+
+    int __cdecl LuaGetArea(void* state)
+    {
+        Lua lua = Lua::FromState(state);
+        if (!lua.Valid())
+            return 0;
+        Window* window = FindByNumber(lua.ToInteger(1));
+        int32_t area[4] = {};
+        if (!window || !Game::GetScreenArea(window->window, area))
+            return ReturnError(lua, "no such window");
+        for (int32_t value : area)
+            lua.PushNumber(value);
+        return 4;
+    }
+
+    int __cdecl LuaSetArea(void* state)
+    {
+        Lua lua = Lua::FromState(state);
+        if (!lua.Valid())
+            return 0;
+        Window* window = FindByNumber(lua.ToInteger(1));
+        if (!window)
+            return ReturnError(lua, "no such window");
+        int32_t area[4] = { lua.ToInteger(2), lua.ToInteger(3), lua.ToInteger(4), lua.ToInteger(5) };
+        Game::SetScreenArea(window->window, area);
+        lua.PushBoolean(true);
+        return 1;
+    }
+
+    int __cdecl LuaPlaceBelow(void* state)
+    {
+        Lua lua = Lua::FromState(state);
+        if (!lua.Valid())
+            return 0;
+        Window* window = FindByNumber(lua.ToInteger(1));
+        if (!window || !window->panel)
+            return ReturnError(lua, "no such panel");
+        uint32_t id = 0;
+        if (!lua.ToUnsigned(2, id))
+            return ReturnError(lua, "not a window id");
+        bool shown = false;
+        void* other = FindGameWindow(id, shown);
+        if (!other)
+            return ReturnError(lua, "the game has no such window");
+        if (!Game::PlaceBelow(window->window, other))
+            return ReturnError(lua, "could not move the panel below that window");
+        lua.PushBoolean(true);
+        return 1;
+    }
+
+    int __cdecl LuaPlaceUnder(void* state)
+    {
+        Lua lua = Lua::FromState(state);
+        if (!lua.Valid())
+            return 0;
+        Window* window = FindByNumber(lua.ToInteger(1));
+        if (!window || !window->panel)
+            return ReturnError(lua, "no such panel");
+        int32_t area[4] = { lua.ToInteger(2), lua.ToInteger(3), lua.ToInteger(4), lua.ToInteger(5) };
+        if (!Game::PlaceUnderArea(window->window, area))
+            return ReturnError(lua, "could not move the panel under that area");
+        lua.PushBoolean(true);
+        return 1;
+    }
+
+    int __cdecl LuaRaisePanel(void* state)
+    {
+        Lua lua = Lua::FromState(state);
+        if (!lua.Valid())
+            return 0;
+        Window* window = FindByNumber(lua.ToInteger(1));
+        if (!window || !window->panel)
+            return ReturnError(lua, "no such panel");
+        if (!Game::RaiseToTop(window->window))
+            return ReturnError(lua, "could not move the panel to the top");
+        lua.PushBoolean(true);
+        return 1;
+    }
+
+    int __cdecl LuaShowPanel(void* state)
+    {
+        Lua lua = Lua::FromState(state);
+        if (!lua.Valid())
+            return 0;
+        Window* window = FindByNumber(lua.ToInteger(1));
+        if (!window || !window->panel)
+            return ReturnError(lua, "no such panel");
+        Game::SetWindowVisible(window->window, lua.ToBoolean(2));
+        lua.PushBoolean(true);
+        return 1;
+    }
+
     int __cdecl LuaClose(void* state)
     {
         Lua lua = Lua::FromState(state);
@@ -327,6 +706,17 @@ void RegisterWindowFunctions(const Lua& lua)
     lua.Register(&LuaOpen, "S2UI_Open");
     lua.Register(&LuaOpenText, "S2UI_OpenText");
     lua.Register(&LuaClose, "S2UI_Close");
+    lua.Register(&LuaOpenPanel, "S2UI_OpenPanel");
+    lua.Register(&LuaShowPanel, "S2UI_ShowPanel");
+    lua.Register(&LuaPlaceBelow, "S2UI_PlaceBelow");
+    lua.Register(&LuaPlaceUnder, "S2UI_PlaceUnder");
+    lua.Register(&LuaRaisePanel, "S2UI_RaisePanel");
+    lua.Register(&LuaScreenSize, "S2UI_ScreenSize");
+    lua.Register(&LuaGetArea, "S2UI_GetArea");
+    lua.Register(&LuaGameWindowArea, "S2UI_GameWindowArea");
+    lua.Register(&LuaForgetGameWindows, "S2UI_ForgetGameWindows");
+    lua.Register(&LuaDumpWindows, "S2UI_DumpWindows");
+    lua.Register(&LuaSetArea, "S2UI_SetArea");
     lua.Register(&LuaSetText, "S2UI_SetText");
     lua.Register(&LuaSetVisible, "S2UI_SetVisible");
 }
