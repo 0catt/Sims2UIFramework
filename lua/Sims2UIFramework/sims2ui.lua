@@ -361,9 +361,17 @@ function Sims2UI.MakeDispatch(handlers)
     handlers = handlers or {}
     local numbers = Sims2UI.layoutNumbers
     local tabGroups = Sims2UI.layoutTabs
+    local stacks = Sims2UI.layoutStacks or {}
     Sims2UI.layoutNumbers = {}
     Sims2UI.layoutTabs = {}
+    Sims2UI.layoutStacks = {}
     return function(window, event, control, value, code)
+        if event == "open" and table.getn(stacks) > 0 then
+            Sims2UI.WindowStacks[window] = Sims2UI.StackMemberMap(stacks)
+        elseif event == "close" then
+            Sims2UI.WindowStacks[window] = nil
+            Sims2UI.StackStates[window] = nil
+        end
         if event == "select" then
             value = value + 1
         end
@@ -732,6 +740,15 @@ function Sims2UI.FollowPanels()
     end
     local mode = Sims2UI.GetMode()
     for window, options in pairs(Sims2UI.ManagedPanels) do
+        if mode and options.reattach then
+            options.reattach = nil
+            if S2UI_ReattachPanel then
+                S2UI_ReattachPanel(window)
+            end
+            if options.layer ~= Sims2UI.Layer.Under and S2UI_RaisePanel then
+                S2UI_RaisePanel(window)
+            end
+        end
         local visible = not options.hidden and Sims2UI.InModes(options.modes, mode)
         if visible and options.attach then
             visible = Sims2UI.PlacePanel(window, options) and true or false
@@ -755,6 +772,7 @@ function Sims2UI.ForgetGameWindows()
         S2UI_ForgetGameWindows()
     end
     for _, options in pairs(Sims2UI.ManagedPanels or {}) do
+        options.reattach = true
         if options.layer == Sims2UI.Layer.Under then
             options.relayer = true
         end
@@ -843,7 +861,98 @@ function Sims2UI.SetText(window, control, text)
     return S2UI_SetText(window, Sims2UI.IdText(control), tostring(text))
 end
 
+Sims2UI.WindowStacks = Sims2UI.WindowStacks or {}
+Sims2UI.StackStates = Sims2UI.StackStates or {}
+
+function Sims2UI.StackMemberMap(stacks)
+    local members = {}
+    for index = 1, table.getn(stacks) do
+        for id, member in pairs(stacks[index].members) do
+            members[id] = member
+        end
+    end
+    return members
+end
+
+function Sims2UI.StackState(window, stack)
+    local states = Sims2UI.StackStates[window]
+    if not states then
+        states = {}
+        Sims2UI.StackStates[window] = states
+    end
+    local state = states[stack]
+    if not state then
+        state = { controls = {}, groups = {}, tops = {} }
+        for index = 1, table.getn(stack.items) do
+            local item = stack.items[index]
+            state.groups[item] = item.visible
+            state.tops[item] = item.top
+            for control = 1, table.getn(item.controls) do
+                state.controls[item.controls[control].id] = item.controls[control].visible
+            end
+        end
+        states[stack] = state
+    end
+    return state
+end
+
+function Sims2UI.StackItemVisible(state, item)
+    if item.group then
+        return state.groups[item]
+    end
+    for index = 1, table.getn(item.controls) do
+        if state.controls[item.controls[index].id] then
+            return true
+        end
+    end
+    return false
+end
+
+function Sims2UI.ReflowStack(window, stack, state)
+    local top = stack.y
+    for index = 1, table.getn(stack.items) do
+        local item = stack.items[index]
+        if Sims2UI.StackItemVisible(state, item) then
+            if state.tops[item] ~= top then
+                state.tops[item] = top
+                for control = 1, table.getn(item.controls) do
+                    local entry = item.controls[control]
+                    S2UI_SetControlArea(window, Sims2UI.IdText(entry.id), stack.x + entry.left, top + entry.top,
+                        stack.x + entry.right, top + entry.bottom)
+                end
+            end
+            top = top + item.height + stack.gap
+        end
+    end
+end
+
+function Sims2UI.SetStackVisible(window, member, visible)
+    local state = Sims2UI.StackState(window, member.stack)
+    local item = member.item
+    local before = Sims2UI.StackItemVisible(state, item)
+    local result = true
+    if member.control then
+        state.controls[member.control.id] = visible
+        result = S2UI_SetVisible(window, Sims2UI.IdText(member.control.id), visible and (not item.group or state.groups[item]) and true or false)
+    else
+        state.groups[item] = visible
+        for index = 1, table.getn(item.controls) do
+            local entry = item.controls[index]
+            S2UI_SetVisible(window, Sims2UI.IdText(entry.id), visible and state.controls[entry.id] and true or false)
+        end
+    end
+    if Sims2UI.StackItemVisible(state, item) ~= before and S2UI_SetControlArea then
+        Sims2UI.ReflowStack(window, member.stack, state)
+    end
+    return result
+end
+
 function Sims2UI.SetVisible(window, control, visible)
+    local members = Sims2UI.WindowStacks[window]
+    local member = members and members[Sims2UI.ControlId(control)]
+    if member then
+        return Sims2UI.SetStackVisible(window, member, visible and true or false)
+    end
     return S2UI_SetVisible(window, Sims2UI.IdText(control), visible and true or false)
 end
 

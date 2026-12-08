@@ -32,6 +32,7 @@ namespace Game
 
     bool SetChildText(void* window, uint32_t childId, const char* text);
     bool SetChildVisible(void* window, uint32_t childId, bool visible);
+    bool SetChildArea(void* window, uint32_t childId, const int32_t area[4]);
 
     void* RootWindow();
     bool AddChildWindow(void* parent, void* child);
@@ -48,6 +49,7 @@ namespace Game
     bool PlaceBelow(void* window, void* other);
     bool PlaceUnderArea(void* window, const int32_t area[4]);
     bool RaiseToTop(void* window);
+    bool AttachToRoot(void* window);
     bool SetScreenArea(void* window, const int32_t area[4]);
 
     template <typename R, typename... Args>

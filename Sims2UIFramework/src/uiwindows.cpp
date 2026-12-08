@@ -8,6 +8,7 @@
 #include <cstring>
 #include <unordered_map>
 #include <windows.h>
+#include <psapi.h>
 #include <vector>
 
 namespace
@@ -138,12 +139,31 @@ namespace
         }
     }
 
+    size_t PrivateMegabytes()
+    {
+        PROCESS_MEMORY_COUNTERS_EX counters{};
+        counters.cb = sizeof(counters);
+        if (!K32GetProcessMemoryInfo(GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&counters), sizeof(counters)))
+            return 0;
+        return counters.PrivateUsage / (1024 * 1024);
+    }
+
+    void ReleaseDialog(void* dialog, void* shown, const char* kind, int number)
+    {
+        const bool attached = Game::IsWindowAttached(shown);
+        uint32_t left = Game::CallVirtual<uint32_t>(dialog, kSlotRelease);
+        if (left == 1 && !attached)
+            left = Game::CallVirtual<uint32_t>(dialog, kSlotRelease);
+        Log("%s %d freed: attached %d, %u references left, memory %u MB", kind, number, attached ? 1 : 0, left,
+            static_cast<unsigned>(PrivateMegabytes()));
+    }
+
     void DestroyClosedPanels()
     {
         for (Window* window : s_closedPanels)
         {
             Game::RemoveFromParent(window->window);
-            Game::CallVirtual<uint32_t>(window->dialog, kSlotRelease);
+            ReleaseDialog(window->dialog, window->window, "Panel", window->number);
             delete window;
         }
         s_closedPanels.clear();
@@ -296,9 +316,11 @@ namespace
         }
         Dispatch(*window, "close", 0, 0, 0);
 
+        void* shownWindow = window->window;
+        const int number = window->number;
         std::erase(s_windows, window);
         delete window;
-        Game::CallVirtual<uint32_t>(dialog, kSlotRelease);
+        ReleaseDialog(dialog, shownWindow, "Window", number);
         return true;
     }
 
@@ -610,6 +632,20 @@ namespace
         return 1;
     }
 
+    int __cdecl LuaReattachPanel(void* state)
+    {
+        Lua lua = Lua::FromState(state);
+        if (!lua.Valid())
+            return 0;
+        Window* window = FindByNumber(lua.ToInteger(1));
+        if (!window || !window->panel)
+            return ReturnError(lua, "no such panel");
+        if (!Game::AttachToRoot(window->window))
+            return ReturnError(lua, "could not attach the panel to the game's root window");
+        lua.PushBoolean(true);
+        return 1;
+    }
+
     int __cdecl LuaRaisePanel(void* state)
     {
         Lua lua = Lua::FromState(state);
@@ -677,6 +713,20 @@ namespace
         return 1;
     }
 
+    int __cdecl LuaSetControlArea(void* state)
+    {
+        Lua lua = Lua::FromState(state);
+        if (!lua.Valid())
+            return 0;
+        uint32_t control = 0;
+        void* window = WindowArgument(lua, 1, 2, control);
+        if (!window)
+            return ReturnError(lua, "S2UI_SetControlArea needs a window, a control id and an area");
+        int32_t area[4] = { lua.ToInteger(3), lua.ToInteger(4), lua.ToInteger(5), lua.ToInteger(6) };
+        lua.PushBoolean(Game::SetChildArea(window, control, area));
+        return 1;
+    }
+
     int __cdecl LuaVersion(void* state)
     {
         Lua lua = Lua::FromState(state);
@@ -711,12 +761,14 @@ void RegisterWindowFunctions(const Lua& lua)
     lua.Register(&LuaPlaceBelow, "S2UI_PlaceBelow");
     lua.Register(&LuaPlaceUnder, "S2UI_PlaceUnder");
     lua.Register(&LuaRaisePanel, "S2UI_RaisePanel");
+    lua.Register(&LuaReattachPanel, "S2UI_ReattachPanel");
     lua.Register(&LuaScreenSize, "S2UI_ScreenSize");
     lua.Register(&LuaGetArea, "S2UI_GetArea");
     lua.Register(&LuaGameWindowArea, "S2UI_GameWindowArea");
     lua.Register(&LuaForgetGameWindows, "S2UI_ForgetGameWindows");
     lua.Register(&LuaDumpWindows, "S2UI_DumpWindows");
     lua.Register(&LuaSetArea, "S2UI_SetArea");
+    lua.Register(&LuaSetControlArea, "S2UI_SetControlArea");
     lua.Register(&LuaSetText, "S2UI_SetText");
     lua.Register(&LuaSetVisible, "S2UI_SetVisible");
 }

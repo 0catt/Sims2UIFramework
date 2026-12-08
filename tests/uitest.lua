@@ -443,3 +443,56 @@ RegisterCheat("uitiming", "uitiming: Times the mod bar and panel updates, with a
     Sims2UI.Notify(string.format("Sims2UI timing over %d ticks: %.3f ms per tick without the cache, %.3f ms with it (%.2f ms per second at 6 ticks a second).",
         ticks, without, with, with * 6), 0)
 end)
+
+function Sims2UITest.OpenScaleTest()
+    local L = Sims2UI.Layout
+    local icon = "{7f647bad,00000001}"
+    Sims2UI.Open(L.Window({ width = 420, height = 200, children = {
+        L.Title({ x = 20, y = 16, width = 380, height = 30, text = "Image size test" }),
+        L.Image({ x = 20, y = 70, width = 36, height = 36, image = icon, edge = false }),
+        L.Text({ x = 20, y = 112, width = 80, height = 20, text = "36 (own)" }),
+        L.Image({ x = 110, y = 70, width = 18, height = 18, image = icon, edge = false }),
+        L.Text({ x = 110, y = 112, width = 80, height = 20, text = "18 edge off" }),
+        L.Image({ x = 200, y = 70, width = 18, height = 18, image = icon, edge = true }),
+        L.Text({ x = 200, y = 112, width = 80, height = 20, text = "18 edge on" }),
+        L.Image({ x = 290, y = 70, width = 72, height = 72, image = icon, edge = false }),
+        L.Text({ x = 290, y = 146, width = 100, height = 20, text = "72 edge off" }),
+    } }), {})
+end
+
+RegisterCheat("uiscaletest", "uiscaletest: Shows a game icon drawn at different sizes.", function()
+    Sims2UITest.OpenScaleTest()
+end)
+
+RegisterCheat("modbarinfo", "modbarinfo: Writes the mod bar's state to modbarinfo.txt.", function()
+    local lines = {}
+    local function add(text)
+        lines[table.getn(lines) + 1] = text
+    end
+    local ok, problem = pcall(function()
+        add("bar " .. tostring(Sims2UIBarWindow) .. " background " .. tostring(Sims2UIBarBackground) ..
+            " pending " .. tostring(Sims2UI.barPending) .. " hidden " .. tostring(Sims2UI.BarHidden()) ..
+            " mode " .. tostring(Sims2UI.GetMode()))
+        local l, t, r, b = Sims2UI.AttachArea(Sims2UI.Attach.Wants)
+        add("wants area " .. tostring(l) .. "," .. tostring(t) .. "," .. tostring(r) .. "," .. tostring(b))
+        for window, options in pairs(Sims2UI.ManagedPanels or {}) do
+            local pl, pt, pr, pb = S2UI_GetArea(window)
+            add("panel " .. tostring(window) .. " shown " .. tostring(options.shown) .. " hidden " .. tostring(options.hidden) ..
+                " reattach " .. tostring(options.reattach) .. " relayer " .. tostring(options.relayer) ..
+                " layer " .. tostring(options.layer) .. " area " .. tostring(pl) .. "," .. tostring(pt) .. "," .. tostring(pr) .. "," .. tostring(pb))
+            local placed, why = Sims2UI.PlacePanel(window, options)
+            add("  place " .. tostring(placed) .. " " .. tostring(why))
+            local again, whyAgain = S2UI_ReattachPanel(window)
+            add("  reattach " .. tostring(again) .. " " .. tostring(whyAgain))
+        end
+    end)
+    if not ok then
+        add("failed: " .. tostring(problem))
+    end
+    local file = io.open(GetUserDirectory() .. "/Lua/Sims2UIFramework/modbarinfo.txt", "w")
+    if file then
+        file:write(table.concat(lines, "\n") .. "\n")
+        file:close()
+    end
+    Sims2UI.Notify("modbarinfo: " .. table.getn(lines) .. " lines written")
+end)

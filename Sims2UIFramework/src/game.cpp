@@ -446,6 +446,19 @@ namespace Game
         return ok;
     }
 
+    bool SetChildArea(void* window, uint32_t childId, const int32_t area[4])
+    {
+        void* child = GetChild(window, childId, kWindowInterface);
+        if (!child)
+        {
+            Log("Window %08X not found", childId);
+            return false;
+        }
+        SetWindowArea(child, area);
+        Release(child);
+        return true;
+    }
+
     void* RootWindow()
     {
         using Fn = void*(__cdecl*)();
@@ -647,6 +660,26 @@ namespace Game
         if (!AddChildWindow(parent, window))
             return false;
         SetScreenArea(window, area);
+        return true;
+    }
+
+    bool AttachToRoot(void* window)
+    {
+        if (!window)
+            return false;
+        if (IsWindowAttached(window))
+            return true;
+        void* root = RootWindow();
+        if (!root)
+            return false;
+        int32_t area[4] = {};
+        const bool hadArea = GetScreenArea(window, area);
+        if (CallVirtual<void*>(window, kWindowSlotParent))
+            RemoveFromParent(window);
+        if (!AddChildWindow(root, window))
+            return false;
+        if (hadArea)
+            SetScreenArea(window, area);
         return true;
     }
 

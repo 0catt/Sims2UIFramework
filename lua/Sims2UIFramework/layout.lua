@@ -71,9 +71,13 @@ function Layout.YesNo(value)
 end
 
 function Layout.Text(options)
+    local flags = Layout.Flags
+    if options.visible == false then
+        flags = string.gsub(flags, "winflag_visible=yes", "winflag_visible=no")
+    end
     return "   <LEGACY clsid=GZWinText iid=IGZWinText id=" .. Layout.Id(options.id) ..
         " area=" .. Layout.Area(options) .. " fillcolor=(0,128,0) caption=\"" .. Layout.Quote(options.text) ..
-        "\" " .. Layout.Flags .. " font=" .. (options.font or "GenBodyMedium") .. " align=" .. (options.align or "lefttop") ..
+        "\" " .. flags .. " font=" .. (options.font or "GenBodyMedium") .. " align=" .. (options.align or "lefttop") ..
         " notify=no wrapped=" .. Layout.YesNo(options.wrapped ~= false) .. " opaque=no forecolor=" .. Layout.Ink ..
         " bkgcolor=(0,0,0) gutters=(3,5) textoffsets=(0,0) >"
 end
@@ -415,4 +419,82 @@ function Layout.Window(options)
     end
     table.insert(lines, "</CHILDREN>")
     return table.concat(lines, "\r\n") .. "\r\n"
+end
+
+function Layout.Group(options)
+    return { group = true, id = options.id, height = options.height, visible = options.visible ~= false,
+        children = options.children or {} }
+end
+
+function Layout.ParseControls(text, controls)
+    local lines = {}
+    for line in string.gfind(text, "([^\r\n]+)") do
+        local _, _, hex = string.find(line, "id=0x(%x+)")
+        local _, _, left, top, right, bottom = string.find(line, "area=%((%-?%d+),(%-?%d+),(%-?%d+),(%-?%d+)%)")
+        if hex and left then
+            table.insert(controls, { id = tonumber(hex, 16), left = tonumber(left), top = tonumber(top),
+                right = tonumber(right), bottom = tonumber(bottom), visible = string.find(line, "winflag_visible=no") == nil,
+                line = line })
+        else
+            table.insert(lines, line)
+        end
+    end
+    return lines
+end
+
+function Layout.StackItem(child)
+    local item = { controls = {} }
+    if type(child) == "table" and child.group then
+        item.group = true
+        item.id = child.id and Sims2UI.ControlId(child.id)
+        item.visible = child.visible
+        for index = 1, table.getn(child.children) do
+            Layout.ParseControls(child.children[index], item.controls)
+        end
+    else
+        Layout.ParseControls(child, item.controls)
+        item.visible = false
+        for index = 1, table.getn(item.controls) do
+            if item.controls[index].visible then
+                item.visible = true
+            end
+        end
+    end
+    local height = 0
+    for index = 1, table.getn(item.controls) do
+        height = math.max(height, item.controls[index].bottom)
+    end
+    item.height = type(child) == "table" and child.height or height
+    return item
+end
+
+function Layout.Stack(options)
+    local stack = { x = options.x or 0, y = options.y or 0, gap = options.gap or 0, items = {}, members = {} }
+    Sims2UI.layoutStacks = Sims2UI.layoutStacks or {}
+    table.insert(Sims2UI.layoutStacks, stack)
+    local lines = {}
+    local top = stack.y
+    for index = 1, table.getn(options.children or {}) do
+        local item = Layout.StackItem(options.children[index])
+        table.insert(stack.items, item)
+        item.top = top
+        if item.group and item.id then
+            stack.members[item.id] = { stack = stack, item = item }
+        end
+        for control = 1, table.getn(item.controls) do
+            local entry = item.controls[control]
+            stack.members[entry.id] = { stack = stack, item = item, control = entry }
+            local line = string.gsub(entry.line, "area=%(%-?%d+,%-?%d+,%-?%d+,%-?%d+%)", "area=(" ..
+                (stack.x + entry.left) .. "," .. (top + entry.top) .. "," .. (stack.x + entry.right) .. "," ..
+                (top + entry.bottom) .. ")")
+            if item.group and not item.visible then
+                line = string.gsub(line, "winflag_visible=yes", "winflag_visible=no")
+            end
+            table.insert(lines, line)
+        end
+        if item.visible then
+            top = top + item.height + stack.gap
+        end
+    end
+    return table.concat(lines, "\r\n")
 end

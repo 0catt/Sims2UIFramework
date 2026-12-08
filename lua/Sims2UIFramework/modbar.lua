@@ -457,6 +457,7 @@ end
 if not Sims2UIBarRegistered and AddGameCallback and Delegates and Delegates.OnLotLoaded then
     Sims2UIBarRegistered = true
     AddGameCallback(Delegates.OnLotLoaded, function()
+        Sims2UI.RebuildBar()
         Sims2UI.barPending = true
     end)
 end
