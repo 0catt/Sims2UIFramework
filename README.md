@@ -56,6 +56,14 @@ You only need to run the .bat, if asked, provide the Legacy Collection installat
 ## Contribution & Reporting
 Please open any bug reports or contact me directly if you find any issues with the mod. Paste screenshots and logs when possible. Thanks
 
+## License
+
+Sims2UIFramework is released under the MIT license, see [LICENSE](LICENSE). You can use it, change it and include it in your own mods.
+
+If you use it, please credit the original creator, 0Catt, and link back to the original creator's page.
+
+The Sims 2 and its game files belong to Electronic Arts and are not covered by this license.
+
 ## Credits
 
 - **TS2 Extender** (https://github.com/LazyDuchess/TS2-Extender) by the Amazing LazyDuchess ♥. Sims2UIFramework requires it: it loads the framework and runs the Lua scripts.
