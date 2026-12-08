@@ -13,6 +13,7 @@ Generate SimThumbnail inside custom game windows:
 Mod bar: 
 
 ![Example](documentation/modbar.png)
+<sub>*The icons displayed here are mearly a example.*</sub>
 
 A configurable & customizable mod bar where mod creators can add to the Game's UI, thee game doesn't easily allow the creation of UI elements inside the existing UI so this is to help mitigate that. 
 Allows you to create settings for your mods and save them. 
