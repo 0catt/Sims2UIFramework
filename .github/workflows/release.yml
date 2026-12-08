@@ -34,6 +34,11 @@ jobs:
         run: |
           msbuild Sims2UIFramework/Sims2UIFramework.vcxproj -p:Configuration=Release -p:Platform=Win32 -p:PlatformToolset=v143 "-p:SolutionDir=$env:GITHUB_WORKSPACE\" -m -nologo
 
+      - name: Build tools
+        shell: pwsh
+        run: |
+          dotnet build tools/export-game-images/ExportGameImages.csproj -c Release -nologo
+
       - name: Package
         shell: pwsh
         run: |
@@ -49,15 +54,29 @@ jobs:
           7z a "../$name.zip" TSBin Lua
           Pop-Location
           "ZIP=$name.zip" >> $env:GITHUB_ENV
+          $tools = "Sims2UIFramework-Tools-v${{ steps.version.outputs.version }}"
+          New-Item -ItemType Directory -Force "tools-stage/ExportGameImages" | Out-Null
+          Copy-Item bin/ExportGameImages/Release/ExportGameImages.exe, bin/ExportGameImages/Release/ExportGameImages.exe.config "tools-stage/ExportGameImages/"
+          Push-Location tools-stage
+          7z a "../$tools.zip" ExportGameImages
+          Pop-Location
+          "TOOLS_ZIP=$tools.zip" >> $env:GITHUB_ENV
 
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ env.ZIP }}
           path: ${{ env.ZIP }}
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.TOOLS_ZIP }}
+          path: ${{ env.TOOLS_ZIP }}
+
       - name: Draft release
         if: github.ref_type == 'tag'
         uses: softprops/action-gh-release@v2
         with:
           draft: true
-          files: ${{ env.ZIP }}
+          files: |
+            ${{ env.ZIP }}
+            ${{ env.TOOLS_ZIP }}

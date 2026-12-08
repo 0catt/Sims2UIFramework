@@ -45,10 +45,10 @@ I've created a tool under [tools/export-game-images](tools/export-game-images) t
 
 To run the tool you need:
 
-- Windows with .NET installed
+- Windows 10 or 11 (it uses .NET Framework 4.8, which comes with Windows)
 - The Sims 2 Legacy Collection
 
-You only need to run the .bat, if asked, provide the Legacy Collection installation path.
+Download `Sims2UIFramework-Tools` from the release and run `ExportGameImages.exe`. If asked, provide the Legacy Collection installation path. The images and `index.html` are saved next to the exe.
 
 ## AI Usage
 - Please refer to [AI Policy](ai-policy.md)

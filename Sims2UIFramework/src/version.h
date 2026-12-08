@@ -1,3 +1,3 @@
 #pragma once
 
-constexpr const char* kFrameworkVersion = "0.3.0";
+constexpr const char* kFrameworkVersion = "0.3.1";
