@@ -31,7 +31,7 @@ count = 3
 
 ## Requirements
 
-- The Sims 2 Legacy Collection (Ultimate collection & Disc versions are not currently supported, working on it)
+- The Sims 2 Legacy Collection / Ultimate Collection
 - TS2 Extender
 
 ## Documentation
@@ -45,8 +45,8 @@ I've created a tool under [tools/export-game-images](tools/export-game-images) t
 
 To run the tool you need:
 
-- Windows 10 or 11 (it uses .NET Framework 4.8, which comes with Windows)
-- The Sims 2 Legacy Collection
+- Windows 10 or 11 (it uses .NET Framework 4.8)
+- The Sims 2 Legacy Collection / Ultimate Collection
 
 Download `Sims2UIFramework-Tools` from the release and run `ExportGameImages.exe`. It finds the Legacy or Ultimate Collection on its own; if it can't, paste the game's install folder when asked. The images and `index.html` are saved next to the exe.
 
