@@ -236,23 +236,61 @@ public static class Sims2GameImages
 
     static string H(string text) { return WebUtility.HtmlEncode(text ?? ""); }
 
+    static readonly string[,] UltimateFolders = {
+        { "Base", @"Double Deluxe\Base" }, { "EP1", @"University Life\EP1" }, { "EP2", @"Double Deluxe\EP2" },
+        { "EP3", @"Best of Business\EP3" }, { "EP4", @"Fun with Pets\EP4" }, { "EP5", "Seasons" },
+        { "EP6", "Bon Voyage" }, { "EP7", "Free Time" }, { "EP8", "Apartment Life" }, { "EP9", @"Fun with Pets\SP9" },
+        { "SP1", @"Fun with Pets\SP1" }, { "SP2", "Glamour Life Stuff" }, { "SP4", @"Double Deluxe\SP4" },
+        { "SP5", @"Best of Business\SP5" }, { "SP6", @"University Life\SP6" }, { "SP7", @"Best of Business\SP7" },
+        { "SP8", @"University Life\SP8" },
+    };
+
+    static string UiPackage(string folder) { return Path.Combine(folder, "TSData", "Res", "UI", "ui.package"); }
+
+    public static bool IsGameFolder(string folder)
+    {
+        return File.Exists(UiPackage(Path.Combine(folder, "Base"))) || File.Exists(UiPackage(Path.Combine(folder, UltimateFolders[0, 1])));
+    }
+
+    public static string GameName(string folder)
+    {
+        return File.Exists(UiPackage(Path.Combine(folder, "Base"))) ? "The Sims 2 Legacy Collection" : "The Sims 2 Ultimate Collection";
+    }
+
+    static List<KeyValuePair<string, string>> PackFolders(string gameFolder)
+    {
+        var packs = new List<KeyValuePair<string, string>>();
+        if (File.Exists(UiPackage(Path.Combine(gameFolder, "Base"))))
+        {
+            packs.Add(new KeyValuePair<string, string>("Base", Path.Combine(gameFolder, "Base")));
+            for (int n = 1; n <= 9; n++) packs.Add(new KeyValuePair<string, string>("EP" + n, Path.Combine(gameFolder, "EP" + n)));
+            for (int n = 1; n <= 9; n++) packs.Add(new KeyValuePair<string, string>("SP" + n, Path.Combine(gameFolder, "SP" + n)));
+        }
+        else
+        {
+            for (int i = 0; i < UltimateFolders.GetLength(0); i++)
+                packs.Add(new KeyValuePair<string, string>(UltimateFolders[i, 0], Path.Combine(gameFolder, UltimateFolders[i, 1])));
+        }
+        return packs;
+    }
+
     public static string Run(string gameFolder, string outFolder)
     {
         string imageFolder = Path.Combine(outFolder, "images");
         Directory.CreateDirectory(imageFolder);
-        var packs = new List<string> { "Base" };
-        for (int n = 1; n <= 9; n++) packs.Add("EP" + n);
-        for (int n = 1; n <= 9; n++) packs.Add("SP" + n);
 
         var images = new Dictionary<string, Image>();
         var uses = new Dictionary<string, Use>();
         int skipped = 0;
-        foreach (string pack in packs)
+        var packFolders = PackFolders(gameFolder);
+        var packs = packFolders.Select(p => p.Key).ToList();
+        foreach (var packFolder in packFolders)
         {
+          string pack = packFolder.Key;
           foreach (string source in new[] { "UI", "Objects" })
           {
-            string path = source == "UI" ? Path.Combine(gameFolder, pack, "TSData", "Res", "UI", "ui.package")
-                : Path.Combine(gameFolder, pack, "TSData", "Res", "Objects", "objects.package");
+            string path = source == "UI" ? UiPackage(packFolder.Value)
+                : Path.Combine(packFolder.Value, "TSData", "Res", "Objects", "objects.package");
             if (!File.Exists(path)) continue;
             Console.WriteLine("Reading " + pack + " " + source.ToLowerInvariant() + "...");
             var resources = ReadPackage(path);

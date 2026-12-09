@@ -1,6 +1,8 @@
 #include "uiwindows.h"
 #include "version.h"
 #include "controls.h"
+#include "gamedata.h"
+#include "gamewindows.h"
 #include "layouts.h"
 #include "game.h"
 #include "log.h"
@@ -8,34 +10,10 @@
 #include <cstring>
 #include <unordered_map>
 #include <windows.h>
-#include <psapi.h>
 #include <vector>
 
 namespace
 {
-    constexpr size_t kDialogSize = 0x1C;
-    constexpr size_t kSecondVtableOffset = 0x14;
-    constexpr size_t kParentOffset = 0x18;
-    constexpr int kVtableSlots = 31;
-    constexpr int kSlotAddRef = 1;
-    constexpr int kSlotRelease = 2;
-    constexpr int kSlotAttach = 6;
-    constexpr int kSlotNotification = 13;
-    constexpr int kSlotLayoutId = 25;
-    constexpr uint32_t kModalFlags = 0x100;
-    constexpr uint32_t kCloseButton = 0x22222222;
-
-    constexpr uint32_t kCodeButtonClick = 0x287259F6;
-    constexpr uint32_t kCodeButtonCheck = 0x287259F7;
-    constexpr uint32_t kCodeButtonPress = 0x287259F8;
-    constexpr uint32_t kCodeButtonHover = 0x287259F9;
-    constexpr uint32_t kCodeSliderRelease = 0x887113A4;
-    constexpr uint32_t kCodeListSelect = 0x08710E0F;
-    constexpr uint32_t kCodeListOther = 0x08710E10;
-    constexpr uint32_t kCodeComboSelect = 0xE8711255;
-    constexpr uint32_t kCodeOptionSelect = 0x88710F1C;
-    constexpr uint32_t kCodeSliderChange = 0x887113A3;
-
     struct Notification
     {
         uint32_t type;
@@ -56,7 +34,7 @@ namespace
         bool closeRequested = false;
     };
 
-    void* s_vtable[kVtableSlots + 1] = {};
+    void* s_vtable[GameData::Template::VtableSlots + 1] = {};
     std::vector<Window*> s_windows;
     std::vector<Window*> s_closedPanels;
     uint32_t s_loadingLayout = 0;
@@ -99,14 +77,14 @@ namespace
     {
         switch (code)
         {
-        case kCodeButtonClick:
-        case kCodeButtonCheck:
-        case kCodeButtonPress:
-        case kCodeButtonHover:
-        case kCodeListSelect:
-        case kCodeListOther:
-        case kCodeSliderChange:
-        case kCodeSliderRelease:
+        case GameData::Notification::ButtonClick:
+        case GameData::Notification::ButtonCheck:
+        case GameData::Notification::ButtonPress:
+        case GameData::Notification::ButtonHover:
+        case GameData::Notification::ListSelect:
+        case GameData::Notification::ListOther:
+        case GameData::Notification::SliderChange:
+        case GameData::Notification::SliderRelease:
             return true;
         default:
             return false;
@@ -118,44 +96,33 @@ namespace
     {
         switch (code)
         {
-        case kCodeButtonClick:
+        case GameData::Notification::ButtonClick:
             return "click";
-        case kCodeButtonCheck:
+        case GameData::Notification::ButtonCheck:
             return "check";
-        case kCodeButtonPress:
+        case GameData::Notification::ButtonPress:
             return "press";
-        case kCodeButtonHover:
+        case GameData::Notification::ButtonHover:
             return "hover";
-        case kCodeSliderRelease:
+        case GameData::Notification::SliderRelease:
             return "release";
-        case kCodeListSelect:
-        case kCodeComboSelect:
-        case kCodeOptionSelect:
+        case GameData::Notification::ListSelect:
+        case GameData::Notification::ComboSelect:
+        case GameData::Notification::OptionSelect:
             return "select";
-        case kCodeSliderChange:
+        case GameData::Notification::SliderChange:
             return "change";
         default:
             return "notify";
         }
     }
 
-    size_t PrivateMegabytes()
-    {
-        PROCESS_MEMORY_COUNTERS_EX counters{};
-        counters.cb = sizeof(counters);
-        if (!K32GetProcessMemoryInfo(GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&counters), sizeof(counters)))
-            return 0;
-        return counters.PrivateUsage / (1024 * 1024);
-    }
-
-    void ReleaseDialog(void* dialog, void* shown, const char* kind, int number)
+    void ReleaseDialog(void* dialog, void* shown)
     {
         const bool attached = Game::IsWindowAttached(shown);
-        uint32_t left = Game::CallVirtual<uint32_t>(dialog, kSlotRelease);
+        uint32_t left = Game::CallVirtual<uint32_t>(dialog, GameData::Interface::ReleaseSlot);
         if (left == 1 && !attached)
-            left = Game::CallVirtual<uint32_t>(dialog, kSlotRelease);
-        Log("%s %d freed: attached %d, %u references left, memory %u MB", kind, number, attached ? 1 : 0, left,
-            static_cast<unsigned>(PrivateMegabytes()));
+            Game::CallVirtual<uint32_t>(dialog, GameData::Interface::ReleaseSlot);
     }
 
     void DestroyClosedPanels()
@@ -163,7 +130,7 @@ namespace
         for (Window* window : s_closedPanels)
         {
             Game::RemoveFromParent(window->window);
-            ReleaseDialog(window->dialog, window->window, "Panel", window->number);
+            ReleaseDialog(window->dialog, window->window);
             delete window;
         }
         s_closedPanels.clear();
@@ -190,7 +157,7 @@ namespace
         }
         window.closeRequested = true;
         if (window.modal)
-            Game::BaseDialogButton(window.dialog, kCloseButton);
+            Game::BaseDialogButton(window.dialog, GameData::Dialog::CloseButton);
     }
 
     uint32_t __fastcall LayoutId(void*, void*)
@@ -211,39 +178,39 @@ namespace
 #endif
 
         int value = message->value;
-        if (message->code == kCodeSliderChange || message->code == kCodeSliderRelease)
+        if (message->code == GameData::Notification::SliderChange || message->code == GameData::Notification::SliderRelease)
             value = SliderValue(window->window, message->control, value);
         Dispatch(*window, EventName(message->code), message->control, value, message->code);
 
-        if (message->code == kCodeButtonClick && message->control == kCloseButton && !window->closeRequested)
+        if (message->code == GameData::Notification::ButtonClick && message->control == GameData::Dialog::CloseButton && !window->closeRequested)
             RequestClose(*window);
         return true;
     }
 
     void* LoadDialog(uint32_t layout)
     {
-        auto* dialog = static_cast<uint8_t*>(Game::New(kDialogSize));
+        auto* dialog = static_cast<uint8_t*>(Game::New(GameData::Dialog::Size));
         if (!dialog)
             return nullptr;
 
-        std::memset(dialog, 0, kDialogSize);
+        std::memset(dialog, 0, GameData::Dialog::Size);
         Game::BaseDialogConstruct(dialog);
         *reinterpret_cast<void**>(dialog) = s_vtable + 1;
-        *reinterpret_cast<void**>(dialog + kSecondVtableOffset) = Game::TemplateDialogSecondVtable();
-        *reinterpret_cast<void**>(dialog + kParentOffset) = nullptr;
-        Game::CallVirtual<uint32_t>(dialog, kSlotAddRef);
+        *reinterpret_cast<void**>(dialog + GameData::Dialog::SecondVtableOffset) = Game::TemplateDialogSecondVtable();
+        *reinterpret_cast<void**>(dialog + GameData::Dialog::ParentOffset) = nullptr;
+        Game::CallVirtual<uint32_t>(dialog, GameData::Interface::AddRefSlot);
 
         s_loadingLayout = layout;
         if (!Game::DialogLoad(dialog))
         {
             Log("Could not load layout %08X", layout);
-            Game::CallVirtual<uint32_t>(dialog, kSlotRelease);
+            Game::CallVirtual<uint32_t>(dialog, GameData::Interface::ReleaseSlot);
             return nullptr;
         }
         return dialog;
     }
 
-    int ShowPanel(const Lua& lua, uint32_t layout, int handler)
+    int OpenPanel(const Lua& lua, uint32_t layout, int handler)
     {
         DestroyClosedPanels();
         void* root = Game::RootWindow();
@@ -269,7 +236,7 @@ namespace
         {
             Log("Panel %d: the root window refused it", window->number);
             std::erase(s_windows, window);
-            Game::CallVirtual<uint32_t>(dialog, kSlotRelease);
+            Game::CallVirtual<uint32_t>(dialog, GameData::Interface::ReleaseSlot);
             delete window;
             return 0;
         }
@@ -277,25 +244,25 @@ namespace
         return window->number;
     }
 
-    bool ShowWindow(const Lua& lua, uint32_t layout, int handler)
+    bool OpenWindow(const Lua& lua, uint32_t layout, int handler)
     {
-        auto* dialog = static_cast<uint8_t*>(Game::New(kDialogSize));
+        auto* dialog = static_cast<uint8_t*>(Game::New(GameData::Dialog::Size));
         if (!dialog)
             return false;
 
-        std::memset(dialog, 0, kDialogSize);
+        std::memset(dialog, 0, GameData::Dialog::Size);
         Game::BaseDialogConstruct(dialog);
         *reinterpret_cast<void**>(dialog) = s_vtable + 1;
-        *reinterpret_cast<void**>(dialog + kSecondVtableOffset) = Game::TemplateDialogSecondVtable();
-        *reinterpret_cast<void**>(dialog + kParentOffset) = nullptr;
-        Game::CallVirtual<uint32_t>(dialog, kSlotAddRef);
+        *reinterpret_cast<void**>(dialog + GameData::Dialog::SecondVtableOffset) = Game::TemplateDialogSecondVtable();
+        *reinterpret_cast<void**>(dialog + GameData::Dialog::ParentOffset) = nullptr;
+        Game::CallVirtual<uint32_t>(dialog, GameData::Interface::AddRefSlot);
 
         s_loadingLayout = layout;
         bool loaded = Game::DialogLoad(dialog);
         if (!loaded)
         {
             Log("Could not load layout %08X", layout);
-            Game::CallVirtual<uint32_t>(dialog, kSlotRelease);
+            Game::CallVirtual<uint32_t>(dialog, GameData::Interface::ReleaseSlot);
             return false;
         }
 
@@ -311,16 +278,15 @@ namespace
         if (!window->closeRequested)
         {
             window->modal = true;
-            Game::DialogDoModal(dialog, kModalFlags);
+            Game::DialogDoModal(dialog, GameData::Dialog::ModalFlags);
             window->modal = false;
         }
         Dispatch(*window, "close", 0, 0, 0);
 
         void* shownWindow = window->window;
-        const int number = window->number;
         std::erase(s_windows, window);
         delete window;
-        ReleaseDialog(dialog, shownWindow, "Window", number);
+        ReleaseDialog(dialog, shownWindow);
         return true;
     }
 
@@ -335,7 +301,7 @@ namespace
 
         lua.PushValue(2);
         int handler = lua.Ref();
-        bool shown = ShowWindow(lua, layout, handler);
+        bool shown = OpenWindow(lua, layout, handler);
         lua.Unref(handler);
 
         if (!shown)
@@ -359,7 +325,7 @@ namespace
 
         lua.PushValue(2);
         int handler = lua.Ref();
-        bool shown = ShowWindow(lua, layout, handler);
+        bool shown = OpenWindow(lua, layout, handler);
         lua.Unref(handler);
         RemoveTextLayout(layout);
 
@@ -384,7 +350,7 @@ namespace
 
         lua.PushValue(2);
         int handler = lua.Ref();
-        int number = ShowPanel(lua, layout, handler);
+        int number = OpenPanel(lua, layout, handler);
         RemoveTextLayout(layout);
         if (!number)
         {
@@ -392,179 +358,6 @@ namespace
             return ReturnError(lua, "the game could not build the panel");
         }
         lua.PushNumber(number);
-        return 1;
-    }
-
-    int __cdecl LuaScreenSize(void* state)
-    {
-        Lua lua = Lua::FromState(state);
-        if (!lua.Valid())
-            return 0;
-        int32_t area[4] = {};
-        if (!Game::GetWindowArea(Game::RootWindow(), area))
-            return ReturnError(lua, "the game has no root window");
-        lua.PushNumber(area[2] - area[0]);
-        lua.PushNumber(area[3] - area[1]);
-        return 2;
-    }
-
-    struct ShownSearch
-    {
-        uint32_t id;
-        void* found;
-        int depth;
-    };
-
-    void SearchShown(void* window, void* context)
-    {
-        ShownSearch* search = static_cast<ShownSearch*>(context);
-        if (search->found || !Game::IsWindowShown(window))
-            return;
-        if (Game::WindowId(window) == search->id)
-        {
-            search->found = window;
-            return;
-        }
-        if (search->depth >= 12)
-            return;
-        search->depth++;
-        Game::ForEachChild(window, &SearchShown, search);
-        search->depth--;
-    }
-
-    void* FindGameWindow(uint32_t id, bool& shown)
-    {
-        void* window = Game::FindWindowById(id);
-        shown = window && Game::IsWindowShown(window);
-        if (!window || shown)
-            return window;
-        ShownSearch search{ id, nullptr, 0 };
-        Game::ForEachChild(Game::RootWindow(), &SearchShown, &search);
-        if (!search.found)
-            return window;
-        shown = true;
-        return search.found;
-    }
-
-    struct RememberedWindow
-    {
-        void* window;
-        DWORD searched;
-    };
-
-    constexpr DWORD kSearchAgainMs = 500;
-    std::unordered_map<uint32_t, RememberedWindow> s_gameWindows;
-
-    void ForgetGameWindows()
-    {
-        for (auto& entry : s_gameWindows)
-            Game::Release(entry.second.window);
-        s_gameWindows.clear();
-    }
-
-    void* RememberedGameWindow(uint32_t id, bool& shown)
-    {
-        const DWORD now = GetTickCount();
-        auto found = s_gameWindows.find(id);
-        if (found != s_gameWindows.end())
-        {
-            RememberedWindow& entry = found->second;
-            if (entry.window && !Game::IsWindowAttached(entry.window))
-            {
-                Game::Release(entry.window);
-                entry.window = nullptr;
-                entry.searched = 0;
-            }
-            const bool recent = entry.searched && now - entry.searched < kSearchAgainMs;
-            if (entry.window)
-            {
-                shown = Game::IsWindowShown(entry.window);
-                if (shown || recent)
-                    return entry.window;
-            }
-            else if (recent)
-            {
-                shown = false;
-                return nullptr;
-            }
-        }
-        void* window = FindGameWindow(id, shown);
-        RememberedWindow& entry = s_gameWindows[id];
-        if (entry.window != window)
-        {
-            Game::AddRef(window);
-            Game::Release(entry.window);
-            entry.window = window;
-        }
-        entry.searched = now;
-        return window;
-    }
-
-    int __cdecl LuaForgetGameWindows(void* state)
-    {
-        Lua lua = Lua::FromState(state);
-        if (!lua.Valid())
-            return 0;
-        ForgetGameWindows();
-        lua.PushBoolean(true);
-        return 1;
-    }
-
-    int __cdecl LuaGameWindowArea(void* state)
-    {
-        Lua lua = Lua::FromState(state);
-        if (!lua.Valid())
-            return 0;
-        uint32_t id = 0;
-        if (!lua.ToUnsigned(1, id))
-            return ReturnError(lua, "not a window id");
-        bool shown = false;
-        void* window = RememberedGameWindow(id, shown);
-        int32_t area[4] = {};
-        if (!window || !Game::GetScreenArea(window, area))
-        {
-            lua.PushNil();
-            return 1;
-        }
-        for (int32_t value : area)
-            lua.PushNumber(value);
-        lua.PushBoolean(shown);
-        return 5;
-    }
-
-    struct DumpContext
-    {
-        int depth;
-        int count;
-    };
-
-    void DumpWindow(void* window, void* context)
-    {
-        DumpContext* dump = static_cast<DumpContext*>(context);
-        if (dump->count >= 2000 || !Game::IsWindowShown(window))
-            return;
-        dump->count++;
-        int32_t area[4] = {};
-        Game::GetScreenArea(window, area);
-        Log("%*s%08X (%d,%d,%d,%d) %dx%d", dump->depth * 2, "", Game::WindowId(window), area[0], area[1], area[2],
-            area[3], area[2] - area[0], area[3] - area[1]);
-        if (dump->depth >= 8)
-            return;
-        dump->depth++;
-        Game::ForEachChild(window, &DumpWindow, dump);
-        dump->depth--;
-    }
-
-    int __cdecl LuaDumpWindows(void* state)
-    {
-        Lua lua = Lua::FromState(state);
-        if (!lua.Valid())
-            return 0;
-        DumpContext dump{ 0, 0 };
-        const char* label = lua.Type(1) == LuaType::String ? lua.ToString(1) : "";
-        Log("Game windows (shown only) %s:", label ? label : "");
-        Game::ForEachChild(Game::RootWindow(), &DumpWindow, &dump);
-        lua.PushNumber(dump.count);
         return 1;
     }
 
@@ -596,7 +389,7 @@ namespace
         return 1;
     }
 
-    int __cdecl LuaPlaceBelow(void* state)
+    int __cdecl LuaLayerBelow(void* state)
     {
         Lua lua = Lua::FromState(state);
         if (!lua.Valid())
@@ -611,13 +404,13 @@ namespace
         void* other = FindGameWindow(id, shown);
         if (!other)
             return ReturnError(lua, "the game has no such window");
-        if (!Game::PlaceBelow(window->window, other))
+        if (!Game::LayerBelow(window->window, other))
             return ReturnError(lua, "could not move the panel below that window");
         lua.PushBoolean(true);
         return 1;
     }
 
-    int __cdecl LuaPlaceUnder(void* state)
+    int __cdecl LuaLayerUnder(void* state)
     {
         Lua lua = Lua::FromState(state);
         if (!lua.Valid())
@@ -626,7 +419,7 @@ namespace
         if (!window || !window->panel)
             return ReturnError(lua, "no such panel");
         int32_t area[4] = { lua.ToInteger(2), lua.ToInteger(3), lua.ToInteger(4), lua.ToInteger(5) };
-        if (!Game::PlaceUnderArea(window->window, area))
+        if (!Game::LayerUnderArea(window->window, area))
             return ReturnError(lua, "could not move the panel under that area");
         lua.PushBoolean(true);
         return 1;
@@ -743,9 +536,9 @@ void WindowsInit()
     std::memcpy(s_vtable, templateVtable - 1, sizeof(s_vtable));
 
     void** vtable = s_vtable + 1;
-    vtable[kSlotAttach] = Game::BaseDialogAttach();
-    vtable[kSlotLayoutId] = reinterpret_cast<void*>(&LayoutId);
-    vtable[kSlotNotification] = reinterpret_cast<void*>(&OnNotification);
+    vtable[GameData::Template::Attach.slot] = Game::BaseDialogAttach();
+    vtable[GameData::Template::LayoutId.slot] = reinterpret_cast<void*>(&LayoutId);
+    vtable[GameData::Template::OnNotification.slot] = reinterpret_cast<void*>(&OnNotification);
 
     InstallLayoutHook();
 }
@@ -758,15 +551,11 @@ void RegisterWindowFunctions(const Lua& lua)
     lua.Register(&LuaClose, "S2UI_Close");
     lua.Register(&LuaOpenPanel, "S2UI_OpenPanel");
     lua.Register(&LuaShowPanel, "S2UI_ShowPanel");
-    lua.Register(&LuaPlaceBelow, "S2UI_PlaceBelow");
-    lua.Register(&LuaPlaceUnder, "S2UI_PlaceUnder");
+    lua.Register(&LuaLayerBelow, "S2UI_PlaceBelow");
+    lua.Register(&LuaLayerUnder, "S2UI_PlaceUnder");
     lua.Register(&LuaRaisePanel, "S2UI_RaisePanel");
     lua.Register(&LuaReattachPanel, "S2UI_ReattachPanel");
-    lua.Register(&LuaScreenSize, "S2UI_ScreenSize");
     lua.Register(&LuaGetArea, "S2UI_GetArea");
-    lua.Register(&LuaGameWindowArea, "S2UI_GameWindowArea");
-    lua.Register(&LuaForgetGameWindows, "S2UI_ForgetGameWindows");
-    lua.Register(&LuaDumpWindows, "S2UI_DumpWindows");
     lua.Register(&LuaSetArea, "S2UI_SetArea");
     lua.Register(&LuaSetControlArea, "S2UI_SetControlArea");
     lua.Register(&LuaSetText, "S2UI_SetText");
@@ -779,12 +568,4 @@ void* WindowArgument(const Lua& lua, int windowIndex, int controlIndex, uint32_t
     if (!window || !lua.ToUnsigned(controlIndex, controlId))
         return nullptr;
     return window->window;
-}
-
-int ReturnError(const Lua& lua, const char* message)
-{
-    Log("Lua call failed: %s", message);
-    lua.PushNil();
-    lua.PushString(message);
-    return 2;
 }

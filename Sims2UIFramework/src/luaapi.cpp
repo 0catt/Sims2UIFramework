@@ -9,14 +9,11 @@ namespace
 {
     namespace Api = GameData::LuaInterface;
 
-    constexpr uintptr_t kLuaPCall = 0x0C7E3A0;
-    constexpr size_t kStateOffset = 0x8;
-    constexpr size_t kInterfaceBeforeState = 0x4;
 
     bool KnownVtable(void* lua)
     {
         uintptr_t vtable = *static_cast<uintptr_t*>(lua);
-        for (uintptr_t rva : Api::Vtables)
+        for (const GameData::Rva& rva : Api::Vtables)
         {
             if (vtable == Game::Address(rva))
                 return true;
@@ -47,7 +44,7 @@ bool Lua::CheckInterface(void* lua)
 
 Lua Lua::FromState(void* state)
 {
-    return Lua(*reinterpret_cast<void**>(static_cast<uint8_t*>(state) - kInterfaceBeforeState));
+    return Lua(*reinterpret_cast<void**>(static_cast<uint8_t*>(state) - GameData::LuaInterface::InterfaceBeforeState));
 }
 
 bool Lua::Valid() const
@@ -154,8 +151,8 @@ void Lua::Unref(int ref) const
 bool Lua::Call(int arguments, int results) const
 {
     using PCall = int(__cdecl*)(void*, int, int, int);
-    void* state = *reinterpret_cast<void**>(static_cast<uint8_t*>(m_lua) + kStateOffset);
-    int status = reinterpret_cast<PCall>(Game::Address(kLuaPCall))(state, arguments, results, 0);
+    void* state = *reinterpret_cast<void**>(static_cast<uint8_t*>(m_lua) + GameData::LuaInterface::StateOffset);
+    int status = reinterpret_cast<PCall>(Game::Address(GameData::LuaPCall))(state, arguments, results, 0);
     if (status == 0)
         return true;
 
@@ -163,4 +160,12 @@ bool Lua::Call(int arguments, int results) const
     Log("Lua handler failed: %s", message ? message : "(no message)");
     SetTop(-2);
     return false;
+}
+
+int ReturnError(const Lua& lua, const char* message)
+{
+    Log("Lua call failed: %s", message);
+    lua.PushNil();
+    lua.PushString(message);
+    return 2;
 }

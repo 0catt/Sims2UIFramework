@@ -24,7 +24,9 @@
 	```
 	   Documents\EA Games\The Sims 2 Legacy\Lua\Sims2UIFramework
 	```
-	and the .lua files should be inside it.
+	and the .lua files should be inside it, with a `controls` folder next to them.
+
+   If you're updating from an older version, delete `controls.lua` from that folder first.
 	
 5. Start the game.
 

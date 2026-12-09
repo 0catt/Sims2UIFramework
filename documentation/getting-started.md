@@ -95,6 +95,8 @@ Each control has its own page with its options and a small example:
 | Text input | `L.Input` | [Text input](controls/input.md) |
 | Number box | `L.Number` | [Number box](controls/number.md) |
 | Tabs | `L.Tabs` | [Tabs](controls/tabs.md) |
+| Stack | `L.Stack` | [Stack](controls/stack.md) |
+| Group | `L.Group` | [Group](controls/group.md) |
 
 To show a message without a window, see [Notifications](notifications.md). To ask a yes/no question, see [Confirm](confirm.md).
 

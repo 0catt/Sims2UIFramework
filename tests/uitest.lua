@@ -178,7 +178,7 @@ function Sims2UITest.Open()
         OnCheck = function(window, control, value)
             if control == "check" or control == "toggle" then
                 Show(window, control .. " is now " .. (value == 1 and "on" or "off"))
-            elseif Sims2UI.RadioGroups[control] == "size" then
+            elseif Sims2UI.radioGroups[control] == "size" then
                 Show(window, "Size: " .. control)
             end
         end,
@@ -320,130 +320,6 @@ RegisterCheat("uimodes", "uimodes: Logs the game windows each time the mode chan
     Sims2UI.Notify("Sims2UI test: mode watch " .. (Sims2UITest.watching and "on" or "off"))
 end)
 
-function Sims2UITest.TimeTicks(cache, ticks)
-    local previous = Sims2UI.CacheLookups
-    Sims2UI.CacheLookups = cache
-    local start = os.clock()
-    for index = 1, ticks do
-        Sims2UI.FrameworkTick()
-    end
-    local elapsed = os.clock() - start
-    Sims2UI.CacheLookups = previous
-    local perTick = elapsed * 1000 / ticks
-    local file = io.open(GetUserDirectory() .. "/Lua/Sims2UIFramework/uitiming.txt", "a")
-    if file then
-        file:write(string.format("%s  cache %s  %d ticks  %.4f ms per tick  layout %s  mode %s\n", os.date("%Y-%m-%d %H:%M:%S"),
-            tostring(cache), ticks, perTick, Sims2UI.AttachLayout(Sims2UI.Attach.Wants), tostring(Sims2UI.GetMode())))
-        file:close()
-    end
-    if cache then
-        Sims2UITest.TimeParts(ticks)
-        Sims2UITest.TimeLookup("0x49064900", ticks)
-        Sims2UITest.TimeLookup("0xA94E97F6", ticks)
-        Sims2UITest.TimeLookup("0x2E9CAC56", ticks)
-        Sims2UITest.TimeLookup("0x12345678", ticks)
-    end
-    return perTick
-end
-
-Sims2UITest.TimedParts = {
-    { Sims2UI, "BarTick", "BarTick" },
-    { Sims2UI, "FollowPanels", "FollowPanels" },
-    { Sims2UI, "GetMode", "GetMode" },
-    { Sims2UI, "PlacePanel", "PlacePanel" },
-    { Sims2UI, "AttachArea", "AttachArea" },
-    { Sims2UI, "AttachTopArea", "AttachTopArea" },
-    { Sims2UI, "AttachLayout", "AttachLayout" },
-    { Sims2UI, "PlaceUnder", "PlaceUnder" },
-    { Sims2UI, "BarFrameWidth", "BarFrameWidth" },
-    { Sims2UI, "TakeBarQueue", "TakeBarQueue" },
-    { nil, "S2UI_GameWindowArea", "S2UI_GameWindowArea" },
-    { nil, "S2UI_GetArea", "S2UI_GetArea" },
-    { nil, "S2UI_SetArea", "S2UI_SetArea" },
-    { nil, "S2UI_ScreenSize", "S2UI_ScreenSize" },
-    { nil, "S2UI_ShowPanel", "S2UI_ShowPanel" },
-    { nil, "S2UI_PlaceBelow", "S2UI_PlaceBelow" },
-    { nil, "S2UI_PlaceUnder", "S2UI_PlaceUnder" },
-    { nil, "S2UI_RaisePanel", "S2UI_RaisePanel" },
-}
-
-function Sims2UITest.TimeParts(ticks)
-    local totals = {}
-    local originals = {}
-    for index = 1, table.getn(Sims2UITest.TimedParts) do
-        local part = Sims2UITest.TimedParts[index]
-        local owner = part[1] or _G
-        local original = owner[part[2]]
-        if original then
-            local label = part[3]
-            totals[label] = { time = 0, calls = 0 }
-            originals[index] = original
-            owner[part[2]] = function(a, b, c, d, e)
-                local start = os.clock()
-                local r1, r2, r3, r4, r5 = original(a, b, c, d, e)
-                totals[label].time = totals[label].time + os.clock() - start
-                totals[label].calls = totals[label].calls + 1
-                return r1, r2, r3, r4, r5
-            end
-        end
-    end
-    local start = os.clock()
-    local ok, problem = pcall(function()
-        for index = 1, ticks do
-            Sims2UI.FrameworkTick()
-        end
-    end)
-    local elapsed = os.clock() - start
-    for index = 1, table.getn(Sims2UITest.TimedParts) do
-        local part = Sims2UITest.TimedParts[index]
-        if originals[index] then
-            local owner = part[1] or _G
-            owner[part[2]] = originals[index]
-        end
-    end
-    local file = io.open(GetUserDirectory() .. "/Lua/Sims2UIFramework/uitiming.txt", "a")
-    if not file then
-        return
-    end
-    local line = string.char(10)
-    file:write(string.format("%s  parts over %d ticks, %.4f ms per tick in total%s", os.date("%Y-%m-%d %H:%M:%S"), ticks,
-        elapsed * 1000 / ticks, ok and "" or ("  error: " .. tostring(problem))) .. line)
-    for index = 1, table.getn(Sims2UITest.TimedParts) do
-        local label = Sims2UITest.TimedParts[index][3]
-        local total = totals[label]
-        if total and total.calls > 0 then
-            file:write(string.format("    %-20s %6.3f calls per tick  %.4f ms per tick", label, total.calls / ticks,
-                total.time * 1000 / ticks) .. line)
-        end
-    end
-    file:close()
-end
-
-function Sims2UITest.TimeLookup(id, calls)
-    local start = os.clock()
-    local shown
-    for index = 1, calls do
-        local _, _, _, _, isShown = S2UI_GameWindowArea(id)
-        shown = isShown
-    end
-    local perCall = (os.clock() - start) * 1000 / calls
-    local file = io.open(GetUserDirectory() .. "/Lua/Sims2UIFramework/uitiming.txt", "a")
-    if file then
-        file:write(string.format("%s  lookup %s  shown %s  %.4f ms per call" .. string.char(10), os.date("%Y-%m-%d %H:%M:%S"),
-            id, tostring(shown), perCall))
-        file:close()
-    end
-    return perCall
-end
-
-RegisterCheat("uitiming", "uitiming: Times the mod bar and panel updates, with and without the lookup cache.", function()
-    local ticks = 300
-    local without = Sims2UITest.TimeTicks(false, ticks)
-    local with = Sims2UITest.TimeTicks(true, ticks)
-    Sims2UI.Notify(string.format("Sims2UI timing over %d ticks: %.3f ms per tick without the cache, %.3f ms with it (%.2f ms per second at 6 ticks a second).",
-        ticks, without, with, with * 6), 0)
-end)
-
 function Sims2UITest.OpenScaleTest()
     local L = Sims2UI.Layout
     local icon = "{7f647bad,00000001}"
@@ -462,37 +338,4 @@ end
 
 RegisterCheat("uiscaletest", "uiscaletest: Shows a game icon drawn at different sizes.", function()
     Sims2UITest.OpenScaleTest()
-end)
-
-RegisterCheat("modbarinfo", "modbarinfo: Writes the mod bar's state to modbarinfo.txt.", function()
-    local lines = {}
-    local function add(text)
-        lines[table.getn(lines) + 1] = text
-    end
-    local ok, problem = pcall(function()
-        add("bar " .. tostring(Sims2UIBarWindow) .. " background " .. tostring(Sims2UIBarBackground) ..
-            " pending " .. tostring(Sims2UI.barPending) .. " hidden " .. tostring(Sims2UI.BarHidden()) ..
-            " mode " .. tostring(Sims2UI.GetMode()))
-        local l, t, r, b = Sims2UI.AttachArea(Sims2UI.Attach.Wants)
-        add("wants area " .. tostring(l) .. "," .. tostring(t) .. "," .. tostring(r) .. "," .. tostring(b))
-        for window, options in pairs(Sims2UI.ManagedPanels or {}) do
-            local pl, pt, pr, pb = S2UI_GetArea(window)
-            add("panel " .. tostring(window) .. " shown " .. tostring(options.shown) .. " hidden " .. tostring(options.hidden) ..
-                " reattach " .. tostring(options.reattach) .. " relayer " .. tostring(options.relayer) ..
-                " layer " .. tostring(options.layer) .. " area " .. tostring(pl) .. "," .. tostring(pt) .. "," .. tostring(pr) .. "," .. tostring(pb))
-            local placed, why = Sims2UI.PlacePanel(window, options)
-            add("  place " .. tostring(placed) .. " " .. tostring(why))
-            local again, whyAgain = S2UI_ReattachPanel(window)
-            add("  reattach " .. tostring(again) .. " " .. tostring(whyAgain))
-        end
-    end)
-    if not ok then
-        add("failed: " .. tostring(problem))
-    end
-    local file = io.open(GetUserDirectory() .. "/Lua/Sims2UIFramework/modbarinfo.txt", "w")
-    if file then
-        file:write(table.concat(lines, "\n") .. "\n")
-        file:close()
-    end
-    Sims2UI.Notify("modbarinfo: " .. table.getn(lines) .. " lines written")
 end)

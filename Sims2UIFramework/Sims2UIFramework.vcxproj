@@ -14,6 +14,8 @@
     <ClCompile Include="src\dllmain.cpp" />
     <ClCompile Include="src\log.cpp" />
     <ClCompile Include="src\game.cpp" />
+    <ClCompile Include="src\gameui.cpp" />
+    <ClCompile Include="src\gamewindows.cpp" />
     <ClCompile Include="src\hook.cpp" />
     <ClCompile Include="src\luaapi.cpp" />
     <ClCompile Include="src\uiwindows.cpp" />
@@ -33,6 +35,7 @@
     <ClInclude Include="src\controls.h" />
     <ClInclude Include="src\crashlog.h" />
     <ClInclude Include="src\gamedata.h" />
+    <ClInclude Include="src\gamewindows.h" />
     <ClInclude Include="src\layouts.h" />
     <ClInclude Include="src\files.h" />
     <ClInclude Include="src\images.h" />

@@ -1,6 +1,6 @@
 Sims2UI = Sims2UI or {}
-
-Sims2UI.BarButtons = Sims2UI.BarButtons or {}
+Sims2UI.bar = Sims2UI.bar or { buttons = {}, page = 1, sequence = 0 }
+Sims2UI.bar.expected = {}
 Sims2UI.BarSettingsIcon = "Sims2UIFramework/assets/settings.png"
 Sims2UI.BarBackground = "Sims2UIFramework/assets/modbar2.png"
 Sims2UI.BarIconWidth = 30
@@ -21,9 +21,6 @@ Sims2UI.BarSeparator = "{499db772,ca2b0135}"
 Sims2UI.BarSeparatorSpace = 10
 Sims2UI.BarSeparatorHeight = 30
 Sims2UI.BarDefaultOrder = 100
-Sims2UI.barPage = Sims2UI.barPage or 1
-Sims2UI.barSequence = Sims2UI.barSequence or 0
-Sims2UI.barExpected = {}
 Sims2UIBarQueue = Sims2UIBarQueue or {}
 
 function Sims2UI.BarEnabled()
@@ -37,31 +34,15 @@ function Sims2UI.BarHidden()
     return Sims2UIBarHidden
 end
 
-function Sims2UI.ReadNumber(text, first)
-    local value = 0
-    for index = first, first + 3 do
-        value = value * 256 + string.byte(text, index)
-    end
-    return value
-end
-
 function Sims2UI.CheckBarImage(button)
     if string.find(button.image, "^{") then
         return
     end
-    local file = io.open(Sims2UI.ImageFile(button.image), "rb")
-    if not file then
-        Sims2UI.Notify("Sims2UI: the bar icon for " .. button.id .. " was not found: " .. button.image)
+    local width, height = Sims2UI.PngSize(button.image)
+    if not width then
+        Sims2UI.Notify("Sims2UI: the bar icon for " .. button.id .. " " .. height .. ": " .. button.image)
         return
     end
-    local head = file:read(24)
-    file:close()
-    if not head or string.len(head) < 24 or string.sub(head, 2, 4) ~= "PNG" then
-        Sims2UI.Notify("Sims2UI: the bar icon for " .. button.id .. " is not a PNG: " .. button.image)
-        return
-    end
-    local width = Sims2UI.ReadNumber(head, 17)
-    local height = Sims2UI.ReadNumber(head, 21)
     if width ~= 4 * Sims2UI.BarIconWidth or height ~= Sims2UI.BarIconHeight then
         Sims2UI.Notify("Sims2UI: the bar icon for " .. button.id .. " is " .. width .. "x" .. height ..
             ". Bar icons need four " .. Sims2UI.BarIconWidth .. "x" .. Sims2UI.BarIconHeight ..
@@ -70,7 +51,7 @@ function Sims2UI.CheckBarImage(button)
 end
 
 function Sims2UI.SortBarButtons()
-    table.sort(Sims2UI.BarButtons, function(first, second)
+    table.sort(Sims2UI.bar.buttons, function(first, second)
         local firstOrder = first.order or Sims2UI.BarDefaultOrder
         local secondOrder = second.order or Sims2UI.BarDefaultOrder
         if firstOrder ~= secondOrder then
@@ -81,9 +62,9 @@ function Sims2UI.SortBarButtons()
 end
 
 function Sims2UI.FindBarButton(id)
-    for index = 1, table.getn(Sims2UI.BarButtons) do
-        if Sims2UI.BarButtons[index].id == id then
-            return Sims2UI.BarButtons[index], index
+    for index = 1, table.getn(Sims2UI.bar.buttons) do
+        if Sims2UI.bar.buttons[index].id == id then
+            return Sims2UI.bar.buttons[index], index
         end
     end
     return nil
@@ -103,11 +84,11 @@ function Sims2UI.AddBarButton(button)
         if button.selected == nil then
             button.selected = existing.selected
         end
-        Sims2UI.BarButtons[index] = button
+        Sims2UI.bar.buttons[index] = button
     else
-        Sims2UI.barSequence = Sims2UI.barSequence + 1
-        button.sequence = Sims2UI.barSequence
-        table.insert(Sims2UI.BarButtons, button)
+        Sims2UI.bar.sequence = Sims2UI.bar.sequence + 1
+        button.sequence = Sims2UI.bar.sequence
+        table.insert(Sims2UI.bar.buttons, button)
     end
     Sims2UI.SortBarButtons()
     Sims2UI.RebuildBar()
@@ -140,7 +121,7 @@ function Sims2UI.RemoveBarButton(id)
     if not button then
         return false
     end
-    table.remove(Sims2UI.BarButtons, index)
+    table.remove(Sims2UI.bar.buttons, index)
     Sims2UI.RebuildBar()
     return true
 end
@@ -164,7 +145,7 @@ end
 function Sims2UI.BarIconsPerPage(width)
     local step = Sims2UI.BarIconWidth + Sims2UI.BarGap
     local space = width - 2 * Sims2UI.BarSidePadding - Sims2UI.BarIconWidth - Sims2UI.BarSeparatorSpace
-    local count = table.getn(Sims2UI.BarButtons)
+    local count = table.getn(Sims2UI.bar.buttons)
     if count * step - Sims2UI.BarGap <= space then
         return count, false
     end
@@ -177,8 +158,8 @@ function Sims2UI.BarIconsPerPage(width)
 end
 
 function Sims2UI.BarPageCount()
-    local count = table.getn(Sims2UI.BarButtons)
-    local perPage = Sims2UI.barPerPage or count
+    local count = table.getn(Sims2UI.bar.buttons)
+    local perPage = Sims2UI.bar.perPage or count
     if perPage < 1 or count == 0 then
         return 1
     end
@@ -195,10 +176,10 @@ end
 
 function Sims2UI.BuildBarLayout()
     local L = Sims2UI.Layout
-    local count = table.getn(Sims2UI.BarButtons)
+    local count = table.getn(Sims2UI.bar.buttons)
     local width = Sims2UI.BarWidth
     local frameWidth = Sims2UI.BarFrameWidth()
-    Sims2UI.barFrameWidth = frameWidth
+    Sims2UI.bar.frameWidth = frameWidth
     local expanded = false
     if frameWidth then
         width = frameWidth - 2 * Sims2UI.BarInset
@@ -208,11 +189,11 @@ function Sims2UI.BuildBarLayout()
         end
     end
     local height = Sims2UI.BarIconHeight + 2 * Sims2UI.BarPadding
-    Sims2UI.barWidth = width
-    Sims2UI.barHeight = height
+    Sims2UI.bar.width = width
+    Sims2UI.bar.height = height
     local perPage, paged = Sims2UI.BarIconsPerPage(width)
-    Sims2UI.barPerPage = perPage
-    Sims2UI.barPaged = paged
+    Sims2UI.bar.perPage = perPage
+    Sims2UI.bar.paged = paged
     local settingsX = width - Sims2UI.BarSidePadding - Sims2UI.BarIconWidth
     local iconsX = Sims2UI.BarSidePadding
     local children = {}
@@ -238,7 +219,7 @@ function Sims2UI.BuildBarLayout()
         end
     end
     for index = 1, count do
-        local button = Sims2UI.BarButtons[index]
+        local button = Sims2UI.bar.buttons[index]
         local slot = math.mod(index - 1, perPage)
         local x = iconsX + slot * (Sims2UI.BarIconWidth + Sims2UI.BarGap)
         local twins = {
@@ -284,24 +265,24 @@ end
 
 function Sims2UI.BuildBarBackgroundLayout()
     return Sims2UI.Layout.Panel({
-        width = Sims2UI.barWidth,
-        height = Sims2UI.barHeight + Sims2UI.BarTuck,
+        width = Sims2UI.bar.width,
+        height = Sims2UI.bar.height + Sims2UI.BarTuck,
         background = Sims2UI.BarBackground,
     })
 end
 
 function Sims2UI.ShowBarPage(window)
     local pages = Sims2UI.BarPageCount()
-    if Sims2UI.barPage > pages then
-        Sims2UI.barPage = pages
+    if Sims2UI.bar.page > pages then
+        Sims2UI.bar.page = pages
     end
-    if Sims2UI.barPage < 1 then
-        Sims2UI.barPage = 1
+    if Sims2UI.bar.page < 1 then
+        Sims2UI.bar.page = 1
     end
-    local perPage = Sims2UI.barPerPage
-    local first = (Sims2UI.barPage - 1) * perPage + 1
-    for index = 1, table.getn(Sims2UI.BarButtons) do
-        local button = Sims2UI.BarButtons[index]
+    local perPage = Sims2UI.bar.perPage
+    local first = (Sims2UI.bar.page - 1) * perPage + 1
+    for index = 1, table.getn(Sims2UI.bar.buttons) do
+        local button = Sims2UI.bar.buttons[index]
         local name = "bar_" .. button.id
         local shown = index >= first and index < first + perPage
         local enabled = button.enabled ~= false
@@ -313,9 +294,9 @@ function Sims2UI.ShowBarPage(window)
             Sims2UI.KeepBarChecked(window, name .. "On")
         end
     end
-    if Sims2UI.barPaged then
-        local hasPrevious = Sims2UI.barPage > 1
-        local hasNext = Sims2UI.barPage < pages
+    if Sims2UI.bar.paged then
+        local hasPrevious = Sims2UI.bar.page > 1
+        local hasNext = Sims2UI.bar.page < pages
         Sims2UI.SetVisible(window, "bar_previous", hasPrevious)
         Sims2UI.SetVisible(window, "bar_previousOff", not hasPrevious)
         Sims2UI.SetVisible(window, "bar_next", hasNext)
@@ -327,13 +308,13 @@ function Sims2UI.KeepBarChecked(window, name)
     if Sims2UI.GetChecked(window, name) then
         return
     end
-    Sims2UI.barExpected[name] = 1
+    Sims2UI.bar.expected[name] = 1
     Sims2UI.SetChecked(window, name, true)
 end
 
 function Sims2UI.BarCheck(window, control, value)
-    local expected = Sims2UI.barExpected[control]
-    Sims2UI.barExpected[control] = nil
+    local expected = Sims2UI.bar.expected[control]
+    Sims2UI.bar.expected[control] = nil
     if expected == value then
         return
     end
@@ -349,15 +330,15 @@ function Sims2UI.BarClick(window, control)
     end
     if control == "bar_previous" or control == "bar_next" then
         if control == "bar_previous" then
-            Sims2UI.barPage = Sims2UI.barPage - 1
+            Sims2UI.bar.page = Sims2UI.bar.page - 1
         else
-            Sims2UI.barPage = Sims2UI.barPage + 1
+            Sims2UI.bar.page = Sims2UI.bar.page + 1
         end
         Sims2UI.ShowBarPage(window)
         return
     end
-    for index = 1, table.getn(Sims2UI.BarButtons) do
-        local button = Sims2UI.BarButtons[index]
+    for index = 1, table.getn(Sims2UI.bar.buttons) do
+        local button = Sims2UI.bar.buttons[index]
         local name = "bar_" .. button.id
         if (control == name or control == name .. "On") and button.onClick then
             local ok, problem = pcall(button.onClick)
@@ -410,14 +391,14 @@ end
 function Sims2UI.RebuildBar()
     if Sims2UIBarWindow then
         Sims2UI.CloseBar()
-        Sims2UI.barPending = true
+        Sims2UI.bar.pending = true
     end
 end
 
 function Sims2UI.ShowBar(visible)
     Sims2UIBarHidden = not visible
     if visible then
-        Sims2UI.barPending = true
+        Sims2UI.bar.pending = true
     else
         Sims2UI.CloseBar()
     end
@@ -430,14 +411,14 @@ function Sims2UI.BarTick()
         return
     end
     Sims2UI.TakeBarQueue()
-    if Sims2UIBarWindow and not Sims2UI.barPending then
+    if Sims2UIBarWindow and not Sims2UI.bar.pending then
         local frameWidth = Sims2UI.BarFrameWidth()
-        if frameWidth and frameWidth ~= Sims2UI.barFrameWidth then
+        if frameWidth and frameWidth ~= Sims2UI.bar.frameWidth then
             Sims2UI.RebuildBar()
         end
     end
-    if Sims2UI.barPending and Sims2UI.GetMode() then
-        Sims2UI.barPending = false
+    if Sims2UI.bar.pending and Sims2UI.GetMode() then
+        Sims2UI.bar.pending = false
         Sims2UI.OpenBar()
     end
 end
@@ -451,14 +432,14 @@ if (Sims2UIBarWindow or Sims2UIBarBackground) and S2UI_Close then
     end
     Sims2UIBarWindow = nil
     Sims2UIBarBackground = nil
-    Sims2UI.barPending = true
+    Sims2UI.bar.pending = true
 end
 
 if not Sims2UIBarRegistered and AddGameCallback and Delegates and Delegates.OnLotLoaded then
     Sims2UIBarRegistered = true
     AddGameCallback(Delegates.OnLotLoaded, function()
         Sims2UI.RebuildBar()
-        Sims2UI.barPending = true
+        Sims2UI.bar.pending = true
     end)
 end
 

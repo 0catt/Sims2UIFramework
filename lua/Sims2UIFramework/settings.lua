@@ -1,25 +1,14 @@
 Sims2UI = Sims2UI or {}
-
-Sims2UI.SettingsPages = Sims2UI.SettingsPages or {}
+Sims2UI.settingsPages = Sims2UI.settingsPages or {}
 Sims2UISettingsQueue = Sims2UISettingsQueue or {}
-Sims2UI.SettingsWidth = 720
+Sims2UI.SettingsWidth = 800
 Sims2UI.SettingsHeight = 580
 Sims2UI.SettingsIcon = "Sims2UIFramework/assets/settings.png"
-
 Sims2UI.FrameworkId = "sims2uiframework"
 Sims2UI.modSettings = nil
 
 function Sims2UI.ModSettingsFile()
     return GetUserDirectory() .. "/Lua/Sims2UIFramework/modsettings.ini"
-end
-
-function Sims2UI.OldSettingsFile()
-    return GetUserDirectory() .. "/Lua/Sims2UIFramework/settings.ini"
-end
-
-function Sims2UI.Trim(text)
-    local _, _, trimmed = string.find(text, "^%s*(.-)%s*$")
-    return trimmed or ""
 end
 
 function Sims2UI.SettingsSection(settings, name)
@@ -54,16 +43,6 @@ function Sims2UI.ParseSettings(text)
     return settings
 end
 
-function Sims2UI.ReadTextFile(path)
-    local file = io.open(path, "r")
-    if not file then
-        return nil
-    end
-    local text = file:read("*a") or ""
-    file:close()
-    return text
-end
-
 function Sims2UI.LoadModSettings()
     if Sims2UI.modSettings then
         return Sims2UI.modSettings
@@ -74,15 +53,6 @@ function Sims2UI.LoadModSettings()
         return Sims2UI.modSettings
     end
     Sims2UI.modSettings = Sims2UI.ParseSettings("")
-    local old = Sims2UI.ReadTextFile(Sims2UI.OldSettingsFile())
-    if old then
-        local imported = Sims2UI.ParseSettings(old).sections[Sims2UI.FrameworkId]
-        if imported then
-            Sims2UI.modSettings.sections[Sims2UI.FrameworkId] = imported
-            table.insert(Sims2UI.modSettings.order, Sims2UI.FrameworkId)
-            Sims2UI.SaveModSettings()
-        end
-    end
     return Sims2UI.modSettings
 end
 
@@ -148,13 +118,13 @@ function Sims2UI.AddSettings(page)
     if not page or not page.id or not page.title or not page.controls then
         return nil, "settings need an id, a title and a controls function"
     end
-    for index = 1, table.getn(Sims2UI.SettingsPages) do
-        if Sims2UI.SettingsPages[index].id == page.id then
-            Sims2UI.SettingsPages[index] = page
+    for index = 1, table.getn(Sims2UI.settingsPages) do
+        if Sims2UI.settingsPages[index].id == page.id then
+            Sims2UI.settingsPages[index] = page
             return true
         end
     end
-    table.insert(Sims2UI.SettingsPages, page)
+    table.insert(Sims2UI.settingsPages, page)
     return true
 end
 
@@ -184,8 +154,11 @@ function Sims2UI.ReloadLuaAndReport()
     end
 end
 
+function Sims2UI.NotificationSeconds()
+    return Sims2UI.GetModSetting(Sims2UI.FrameworkId, "notificationseconds", Sims2UI.DefaultNotificationSeconds or 30)
+end
+
 function Sims2UI.SaveNotificationSeconds(seconds)
-    Sims2UI.NotificationSeconds = seconds
     Sims2UI.SetModSetting(Sims2UI.FrameworkId, "notificationseconds", seconds)
 end
 
@@ -201,7 +174,7 @@ Sims2UI.FrameworkSettings = {
             L.Text({ x = 16, y = 48, width = 300, height = 24, text = "Notification Timeout, in seconds", font = "GenSubHeader" }),
             L.Text({ x = 16, y = 72, width = 300, height = 24, text = "In Seconds, Setting it to 0 means they never expire", font = "DefaultFont11" }),
             L.Number({ id = "s2uiNotificationSeconds", x = 330, y = 63, min = 0, max = 600,
-                value = Sims2UI.NotificationSeconds }),
+                value = Sims2UI.NotificationSeconds() }),
             L.Separator({ x = 16, y = 100, width = width - 32 }),
             L.Title({ x = 16, y = 104, width = width - 32, height = 30, text = "Mod bar" }),
             L.Checkbox({ id = "s2uiShowBar", x = 16, y = 148, width = 20, height = 14 }),
@@ -221,7 +194,7 @@ Sims2UI.FrameworkSettings = {
     end,
     save = function(window)
         local seconds = Sims2UI.GetNumber(window, "s2uiNotificationSeconds")
-        if seconds and seconds ~= Sims2UI.NotificationSeconds then
+        if seconds and seconds ~= Sims2UI.NotificationSeconds() then
             Sims2UI.SaveNotificationSeconds(seconds)
         end
         local showBar = Sims2UI.GetChecked(window, "s2uiShowBar") and true or false
@@ -248,8 +221,8 @@ Sims2UI.FrameworkSettings = {
 function Sims2UI.AllSettingsPages()
     Sims2UI.TakeSettingsQueue()
     local pages = { Sims2UI.FrameworkSettings }
-    for index = 1, table.getn(Sims2UI.SettingsPages) do
-        table.insert(pages, Sims2UI.SettingsPages[index])
+    for index = 1, table.getn(Sims2UI.settingsPages) do
+        table.insert(pages, Sims2UI.settingsPages[index])
     end
     return pages
 end

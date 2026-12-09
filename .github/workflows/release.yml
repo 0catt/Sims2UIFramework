@@ -44,9 +44,10 @@ jobs:
         run: |
           $name = "Sims2UIFramework-v${{ steps.version.outputs.version }}"
           $stage = "stage"
-          New-Item -ItemType Directory -Force "$stage/TSBin", "$stage/Lua/Sims2UIFramework" | Out-Null
+          New-Item -ItemType Directory -Force "$stage/TSBin", "$stage/Lua/Sims2UIFramework/controls" | Out-Null
           Copy-Item bin/Release/Sims2UIFramework.asi "$stage/TSBin/"
           Copy-Item lua/Sims2UIFramework/*.lua "$stage/Lua/Sims2UIFramework/"
+          Copy-Item lua/Sims2UIFramework/controls/*.lua "$stage/Lua/Sims2UIFramework/controls/"
           New-Item -ItemType Directory -Force "$stage/Lua/Sims2UIFramework/assets" | Out-Null
           Copy-Item assets/settings.png, assets/modbar2.png "$stage/Lua/Sims2UIFramework/assets/"
           Copy-Item tests/uitest.lua, tests/uitest.png, tests/uitest_background_preview.png, tests/uitest_button_preview.png "$stage/Lua/Sims2UIFramework/"

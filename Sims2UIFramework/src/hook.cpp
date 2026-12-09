@@ -1,5 +1,6 @@
 #include "hook.h"
 #include "game.h"
+#include "gamedata.h"
 #include "log.h"
 
 #include <windows.h>
@@ -9,7 +10,6 @@
 
 namespace
 {
-    constexpr uintptr_t kRegisterSimulatorLua = 0x056E280;
     constexpr size_t kStolenBytes = 7;
     constexpr size_t kJumpSize = 5;
     constexpr uint8_t kJump = 0xE9;
@@ -38,7 +38,7 @@ namespace
 
 bool InstallLuaSetupHook(LuaSetupCallback callback)
 {
-    auto* target = reinterpret_cast<uint8_t*>(Game::Address(kRegisterSimulatorLua));
+    auto* target = reinterpret_cast<uint8_t*>(Game::Address(GameData::RegisterSimulatorLua));
 
     auto* trampoline = static_cast<uint8_t*>(VirtualAlloc(nullptr, kStolenBytes + kJumpSize, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE));
     if (!trampoline)

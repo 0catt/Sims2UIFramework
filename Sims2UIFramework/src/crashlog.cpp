@@ -19,7 +19,7 @@ namespace
             return EXCEPTION_CONTINUE_SEARCH;
 
         auto address = reinterpret_cast<uintptr_t>(record->ExceptionAddress);
-        uintptr_t base = Game::Address(0);
+        uintptr_t base = Game::Base();
         const char* access = record->ExceptionInformation[0] == 0 ? "reading" : "writing";
         Log("Access violation at %p (game RVA %08X) %s %p", record->ExceptionAddress,
             address >= base ? static_cast<unsigned>(address - base) : 0u, access,

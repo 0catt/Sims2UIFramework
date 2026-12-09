@@ -8,7 +8,6 @@ namespace
 {
     using namespace GameData;
 
-    constexpr int kListAppend = -2;
 
     class Control
     {
@@ -102,7 +101,7 @@ namespace
         void* item = Game::MakeString(text);
         if (!item)
             return ReturnError(lua, "S2UI_ListAdd: out of memory");
-        bool added = Game::CallVirtual<bool>(list.Object(), List::Insert.slot, item, kListAppend, 0u);
+        bool added = Game::CallVirtual<bool>(list.Object(), List::Insert.slot, item, GameData::List::Append, 0u);
         Game::ReleaseString(item);
         lua.PushBoolean(added);
         return 1;

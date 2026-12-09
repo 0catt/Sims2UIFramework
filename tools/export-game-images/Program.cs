@@ -29,17 +29,17 @@ static class Program
         gameFolder = gameFolder != null ? CheckGameFolder(gameFolder) : FindGameFolder();
         while (gameFolder == null)
         {
-            Console.WriteLine("Could not find The Sims 2 Legacy Collection.");
+            Console.WriteLine("Could not find The Sims 2 Legacy Collection or Ultimate Collection.");
             Console.Write("Paste the game's install folder or press Enter to quit: ");
             string answer = Console.ReadLine();
             if (string.IsNullOrWhiteSpace(answer)) return 1;
             gameFolder = CheckGameFolder(answer);
-            if (gameFolder == null) Console.WriteLine("That folder does not contain Base\\TSData\\Res\\UI\\ui.package.");
+            if (gameFolder == null) Console.WriteLine("That folder does not look like a Legacy or Ultimate Collection install.");
         }
         if (string.IsNullOrWhiteSpace(outFolder)) outFolder = AppDomain.CurrentDomain.BaseDirectory;
         outFolder = Path.GetFullPath(outFolder);
 
-        Console.WriteLine("Game folder: " + gameFolder);
+        Console.WriteLine("Game folder: " + gameFolder + " (" + Sims2GameImages.GameName(gameFolder) + ")");
         Console.WriteLine("Output folder: " + outFolder);
         try
         {
@@ -75,7 +75,7 @@ static class Program
         folder = folder.Trim().Trim('"').TrimEnd('\\', '/');
         for (int i = 0; i < 4 && !string.IsNullOrEmpty(folder); i++)
         {
-            if (File.Exists(Path.Combine(folder, "Base", "TSData", "Res", "UI", "ui.package"))) return folder;
+            if (Sims2GameImages.IsGameFolder(folder)) return folder;
             folder = Path.GetDirectoryName(folder);
         }
         return null;
@@ -130,6 +130,13 @@ static class Program
             (Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Uninstall") })
         {
             string found = CheckGameFolder(ReadValue(root, path + @"\Steam App " + SteamAppId, "InstallLocation"));
+            if (found != null) return found;
+        }
+
+        foreach (string path in new[] { @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\App Paths\Sims2EP9.exe",
+            @"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\Sims2EP9.exe" })
+        {
+            string found = CheckGameFolder(ReadValue(Registry.LocalMachine, path, "Path"));
             if (found != null) return found;
         }
 

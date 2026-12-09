@@ -4,6 +4,7 @@
 #include "crashlog.h"
 #include "files.h"
 #include "game.h"
+#include "gamewindows.h"
 #include "hook.h"
 #include "images.h"
 #include "log.h"
@@ -28,6 +29,7 @@ namespace
         }
         Lua api(lua);
         RegisterWindowFunctions(api);
+        RegisterGameWindowFunctions(api);
         RegisterControlFunctions(api);
         RegisterFileFunctions(api);
         RegisterImageFunctions(api);
@@ -42,7 +44,7 @@ namespace
 
         if (!Game::IsSupportedVersion())
         {
-            Log("Unsupported game version, Sims2UIFramework stays off (only The Sims 2 Legacy 1.18.0.187 is supported)");
+            Log("Unsupported game version (supported: Legacy Collection 1.18.0.187, Ultimate Collection 1.17.0.66)");
             return 0;
         }
 
@@ -51,7 +53,7 @@ namespace
         {
             if (waited >= kCodeTimeoutMilliseconds)
             {
-                Log("Game code never became ready, Sims2UIFramework stays off");
+                Log("Game code never became ready");
                 return 0;
             }
             Sleep(kPollMilliseconds);
@@ -60,7 +62,7 @@ namespace
 
         if (!Game::Init())
         {
-            Log("Game code does not match, Sims2UIFramework stays off");
+            Log("Game code does not match");
             return 0;
         }
 

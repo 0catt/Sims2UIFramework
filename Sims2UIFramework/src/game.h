@@ -1,16 +1,35 @@
 #pragma once
 
+#include "gamedata.h"
+
 #include <cstdint>
 
 namespace Game
 {
+    enum class Version
+    {
+        Unknown,
+        Legacy,
+        Ultimate,
+    };
+
+    Version VersionOf(const wchar_t* exePath);
     bool IsSupportedVersion();
     bool CodeReady();
     bool Init();
-    void UseImage(uintptr_t base, uintptr_t pointerBase);
+    void UseImage(uintptr_t base, uintptr_t pointerBase, Version version);
 
-    uintptr_t Address(uintptr_t rva);
-    bool SlotIs(void* object, int slot, uintptr_t rva);
+    Version CurrentVersion();
+    const char* VersionName(Version version);
+    uintptr_t Base();
+    uintptr_t Address(const GameData::Rva& rva);
+    bool SlotIs(void* object, int slot, const GameData::Rva& rva);
+
+    template <typename T>
+    T Pick(const GameData::PerVersion<T>& value)
+    {
+        return CurrentVersion() == Version::Ultimate ? value.ultimate : value.legacy;
+    }
 
     void* New(size_t size);
     void* BaseDialogConstruct(void* dialog);
@@ -46,8 +65,8 @@ namespace Game
     bool IsWindowAttached(void* window);
     bool GetScreenArea(void* window, int32_t area[4]);
     void ForEachChild(void* window, void (*visit)(void* child, void* context), void* context);
-    bool PlaceBelow(void* window, void* other);
-    bool PlaceUnderArea(void* window, const int32_t area[4]);
+    bool LayerBelow(void* window, void* other);
+    bool LayerUnderArea(void* window, const int32_t area[4]);
     bool RaiseToTop(void* window);
     bool AttachToRoot(void* window);
     bool SetScreenArea(void* window, const int32_t area[4]);

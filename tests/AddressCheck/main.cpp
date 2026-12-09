@@ -23,7 +23,7 @@ int wmain(int argc, wchar_t** argv)
 {
     if (argc < 2)
     {
-        std::printf("Usage: AddressCheck <path to an unpacked Sims2EP9.exe 1.18.0.187>\n");
+        std::printf("Usage: AddressCheck <path to Sims2EP9.exe: unpacked Legacy 1.18.0.187 or Ultimate 1.17.0.66>\n");
         return 2;
     }
 
@@ -43,7 +43,15 @@ int wmain(int argc, wchar_t** argv)
     }
 
     LogToConsole();
-    Game::UseImage(image, preferred);
+    Game::Version version = Game::VersionOf(argv[1]);
+    if (version == Game::Version::Unknown)
+    {
+        std::printf("%ls is not a supported game version\n", argv[1]);
+        FreeLibrary(module);
+        return 2;
+    }
+    std::printf("Checking %s\n", Game::VersionName(version));
+    Game::UseImage(image, preferred, version);
     bool passed = Game::Init();
     std::printf(passed ? "PASS: every address Sims2UIFramework uses matches\n"
                        : "FAIL: the executable does not match (see above)\n");

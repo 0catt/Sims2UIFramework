@@ -48,7 +48,7 @@ To run the tool you need:
 - Windows 10 or 11 (it uses .NET Framework 4.8, which comes with Windows)
 - The Sims 2 Legacy Collection
 
-Download `Sims2UIFramework-Tools` from the release and run `ExportGameImages.exe`. If asked, provide the Legacy Collection installation path. The images and `index.html` are saved next to the exe.
+Download `Sims2UIFramework-Tools` from the release and run `ExportGameImages.exe`. It finds the Legacy or Ultimate Collection on its own; if it can't, paste the game's install folder when asked. The images and `index.html` are saved next to the exe.
 
 ## AI Usage
 - Please refer to [AI Policy](ai-policy.md)
