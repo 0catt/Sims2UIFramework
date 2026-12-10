@@ -13,6 +13,7 @@ A row of tabs over a framed area, like the Game Tip Encyclopedia. Clicking a tab
 | `selected` | Which tab is open first. Default 1. |
 | `gap` | Pixels between the tabs. Default 0. |
 | `frame` | An image instead of the game's frame. |
+| `scroll` | `true` adds a scroll bar to any page that is too tall for the frame. See below. |
 
 Each tab has:
 
@@ -24,6 +25,10 @@ Each tab has:
 | `width`, `height` | Size of this tab, if the default doesn't fit. |
 | `tip` | Tooltip. |
 | `children` | The controls on this page. Their `x` and `y` start at the top-left corner of the frame. |
+
+## Scrolling pages
+
+With `scroll = true`, a page whose controls go below the frame gets a [scroll bar](scroll.md) on its right edge, and the mouse wheel scrolls it. Pages that fit have none. Scrolling moves the page's controls, and hides any control that isn't fully inside the frame. Each page keeps its place when you switch tabs.
 
 ## Functions
 

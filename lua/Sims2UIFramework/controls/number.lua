@@ -18,10 +18,11 @@ function Layout.Number(options)
     if string.len(tostring(minimum)) > digits then
         digits = string.len(tostring(minimum))
     end
-    Sims2UI.AddNumber(options.id, minimum, maximum, options.step or 1)
-    local text = tostring(value)
+    Sims2UI.AddNumber(options.id, minimum, maximum, options.step or 1, options.snap, options.pad)
+    local text = Sims2UI.NumberText(options.id, value)
     local lines = {
-        Layout.Image({ x = x, y = y, width = width, height = height, image = Layout.Images.NumberFrame }),
+        Layout.Image({ id = options.id .. "Frame", x = x, y = y, width = width, height = height,
+            image = Layout.Images.NumberFrame }),
         "   <LEGACY clsid=GZWinTextEdit iid=IGZWinTextEdit id=" .. Layout.Id(options.id) ..
             " area=(" .. (x + 4) .. "," .. (y + 4) .. "," .. (x + width) .. "," .. (y + height - 4) ..
             ") fillcolor=(255,255,255) caption=\"" .. text .. "\" " .. Layout.Flags ..
@@ -42,11 +43,27 @@ Sims2UI.numberBoxes = Sims2UI.numberBoxes or {}
 Sims2UI.numberArrows = Sims2UI.numberArrows or {}
 Sims2UI.layoutNumbers = {}
 
-function Sims2UI.AddNumber(name, minimum, maximum, step)
+function Sims2UI.AddNumber(name, minimum, maximum, step, snap, pad)
     table.insert(Sims2UI.layoutNumbers, name)
-    Sims2UI.numberBoxes[name] = { min = minimum, max = maximum, step = step }
+    Sims2UI.numberBoxes[name] = { min = minimum, max = maximum, step = step, snap = snap, pad = pad }
     Sims2UI.numberArrows[name .. "Up"] = { name = name, step = step }
     Sims2UI.numberArrows[name .. "Down"] = { name = name, step = -step }
+end
+
+function Sims2UI.NumberText(name, value)
+    local range = Sims2UI.numberBoxes[name]
+    if range and range.pad then
+        return string.format("%0" .. range.pad .. "d", value)
+    end
+    return tostring(value)
+end
+
+function Sims2UI.SetNumberRange(name, minimum, maximum)
+    local range = Sims2UI.numberBoxes[name]
+    if range then
+        range.min = minimum
+        range.max = maximum
+    end
 end
 
 function Sims2UI.ClampNumber(name, value)
@@ -72,7 +89,7 @@ end
 
 function Sims2UI.SetNumber(window, control, value)
     value = Sims2UI.ClampNumber(control, tonumber(value))
-    Sims2UI.SetInput(window, control, tostring(value))
+    Sims2UI.SetInput(window, control, Sims2UI.NumberText(control, value))
     return value
 end
 
@@ -82,8 +99,8 @@ function Sims2UI.FixNumbers(window, names)
         local text = Sims2UI.GetInput(window, name)
         if text then
             local value = Sims2UI.ClampNumber(name, tonumber(text))
-            if tostring(value) ~= text then
-                Sims2UI.SetInput(window, name, tostring(value))
+            if Sims2UI.NumberText(name, value) ~= text then
+                Sims2UI.SetInput(window, name, Sims2UI.NumberText(name, value))
             end
         end
     end
@@ -95,6 +112,19 @@ function Sims2UI.HandleNumberArrow(window, control)
         return nil
     end
     local before = Sims2UI.GetNumber(window, arrow.name)
-    local after = Sims2UI.SetNumber(window, arrow.name, before + arrow.step)
+    local range = Sims2UI.numberBoxes[arrow.name]
+    local wanted = before + arrow.step
+    if range and range.snap then
+        local size = math.abs(arrow.step)
+        if arrow.step > 0 then
+            wanted = (math.floor(before / size) + 1) * size
+            if wanted > range.max then
+                wanted = before
+            end
+        else
+            wanted = (math.ceil(before / size) - 1) * size
+        end
+    end
+    local after = Sims2UI.SetNumber(window, arrow.name, wanted)
     return arrow.name, after, after ~= before
 end

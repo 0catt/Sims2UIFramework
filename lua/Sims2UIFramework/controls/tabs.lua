@@ -10,6 +10,8 @@ Layout.TabTextHeight = 28
 Layout.TabCorner = 28
 Layout.TabGap = 0
 Layout.TabLineColor = "(48,57,155)"
+Layout.TabScrollPadding = 8
+Layout.TabScrollStep = 24
 
 function Layout.TabLine(left, right, y)
     return "   <LEGACY clsid=GZWinBMP iid=IGZWinBMP id=" .. Layout.Id() .. " area=(" .. left .. "," .. (y - 1) .. "," ..
@@ -93,6 +95,13 @@ function Layout.Tabs(options)
             table.insert(ids, controls[control].id)
         end
         pages[index] = { name = tab.id, ids = ids, controls = controls }
+        if options.scroll then
+            local page = { x = contentX, y = contentY, width = options.width, height = options.height - tabHeight }
+            local scrollBar = Layout.TabScroll(options.id, index, pages[index], page)
+            if scrollBar then
+                table.insert(lines, scrollBar)
+            end
+        end
     end
     for index = 1, count do
         local controls = pages[index].controls
@@ -108,7 +117,31 @@ end
 Sims2UI.tabGroups = Sims2UI.tabGroups or {}
 Sims2UI.tabOf = Sims2UI.tabOf or {}
 Sims2UI.tabExpected = {}
+Sims2UI.tabScrolls = Sims2UI.tabScrolls or {}
 Sims2UI.layoutTabs = {}
+
+function Layout.TabScroll(group, index, page, area)
+    local bottom = 0
+    for control = 1, table.getn(page.controls) do
+        if page.controls[control].bottom > bottom then
+            bottom = page.controls[control].bottom
+        end
+    end
+    if bottom + Layout.TabScrollPadding <= area.height then
+        return nil
+    end
+    local scroll = { id = page.name .. "Scroll", total = bottom + Layout.TabScrollPadding, shown = area.height,
+        top = area.y, offset = 0, areas = {} }
+    for control = 1, table.getn(page.controls) do
+        local item = page.controls[control]
+        table.insert(scroll.areas, { id = item.id, left = item.left + area.x, top = item.top + area.y,
+            right = item.right + area.x, bottom = item.bottom + area.y })
+    end
+    page.scroll = scroll
+    Sims2UI.tabScrolls[scroll.id] = { group = group, index = index }
+    return Layout.Scroll({ id = scroll.id, x = area.x + area.width - Layout.ScrollWidth - 4, y = area.y + 4,
+        height = area.height - 8, visible = false, step = Layout.TabScrollStep, area = area })
+end
 
 function Sims2UI.AddTabs(group, pages, selected)
     table.insert(Sims2UI.layoutTabs, group)
@@ -135,10 +168,49 @@ function Sims2UI.ShowTab(window, group)
         local page = tabs.pages[index]
         local shown = index == tabs.selected
         Sims2UI.SetTabChecked(window, page.name, shown)
-        for child = 1, table.getn(page.ids) do
-            Sims2UI.SetVisible(window, page.ids[child], shown)
+        if page.scroll then
+            Sims2UI.SetVisible(window, page.scroll.id, shown)
+            if shown then
+                Sims2UI.SetupScroll(window, page.scroll.id, page.scroll.total, page.scroll.shown, page.scroll.offset)
+            end
+            Sims2UI.PlaceTabPage(window, page, shown)
+        else
+            for child = 1, table.getn(page.ids) do
+                Sims2UI.SetVisible(window, page.ids[child], shown)
+            end
         end
     end
+end
+
+function Sims2UI.PlaceTabPage(window, page, shown)
+    local scroll = page.scroll
+    local first = scroll.top + 2
+    local last = scroll.top + scroll.shown - 2
+    for child = 1, table.getn(scroll.areas) do
+        local area = scroll.areas[child]
+        local top = area.top - scroll.offset
+        local bottom = area.bottom - scroll.offset
+        if scroll.placed ~= scroll.offset and S2UI_SetControlArea then
+            S2UI_SetControlArea(window, Sims2UI.IdArgument(area.id), area.left, top, area.right, bottom)
+        end
+        Sims2UI.SetVisible(window, area.id, shown and top >= first and bottom <= last)
+    end
+    scroll.placed = scroll.offset
+end
+
+function Sims2UI.HandleTabScroll(window, control, value)
+    local where = Sims2UI.tabScrolls[Sims2UI.ControlName(control)]
+    local tabs = where and Sims2UI.tabGroups[where.group]
+    local page = tabs and tabs.pages[where.index]
+    if not page or not page.scroll then
+        return false
+    end
+    local offset = math.max(0, math.min(value or 0, page.scroll.total - page.scroll.shown))
+    if offset ~= page.scroll.offset then
+        page.scroll.offset = offset
+        Sims2UI.PlaceTabPage(window, page, tabs.selected == where.index)
+    end
+    return true
 end
 
 function Sims2UI.SelectTab(window, tab)

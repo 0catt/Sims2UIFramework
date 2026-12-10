@@ -144,11 +144,68 @@ namespace
         return 1;
     }
 
+    void* FindScrollbar(const Lua& lua, uint32_t& controlId)
+    {
+        void* window = WindowArgument(lua, 1, 2, controlId);
+        if (!window)
+            return nullptr;
+        void* scroll = Game::GetChild(window, controlId, Scrollbar::Interface);
+        if (scroll && !Game::SlotIs(scroll, Scrollbar::GetValue.slot, Scrollbar::GetValue.rva))
+        {
+            Log("Scroll bar %08X does not have the expected methods", controlId);
+            Game::Release(scroll);
+            return nullptr;
+        }
+        return scroll;
+    }
+
+    bool SetScrollNotify(void* window, uint32_t controlId)
+    {
+        void* child = Game::GetChild(window, controlId, Window::Interface);
+        if (!child)
+            return false;
+        bool ok = Game::SlotIs(child, Window::SetFlag.slot, Window::SetFlag.rva);
+        if (ok)
+            Game::CallVirtual<uint32_t>(child, Window::SetFlag.slot, Scrollbar::FlagNotify, true);
+        Game::Release(child);
+        return ok;
+    }
+
+    int __cdecl LuaScrollSetup(void* state)
+    {
+        Lua lua = Lua::FromState(state);
+        if (!lua.Valid())
+            return 0;
+        uint32_t controlId = 0;
+        void* scroll = FindScrollbar(lua, controlId);
+        if (!scroll)
+            return ReturnError(lua, "S2UI_ScrollSetup: not a scroll bar");
+        const int maximum = lua.ToInteger(3);
+        const int visible = lua.ToInteger(4);
+        const int value = lua.ToInteger(5);
+        Game::CallVirtual<bool>(scroll, Scrollbar::SetMin.slot, 0, false);
+        Game::CallVirtual<bool>(scroll, Scrollbar::SetMax.slot, maximum, false);
+        Game::CallVirtual<bool>(scroll, Scrollbar::SetVisibleRange.slot, visible, false);
+        Game::CallVirtual<bool>(scroll, Scrollbar::SetValue.slot, value, false);
+        Game::Release(scroll);
+        uint32_t ignored = 0;
+        void* window = WindowArgument(lua, 1, 2, ignored);
+        lua.PushBoolean(window && SetScrollNotify(window, controlId));
+        return 1;
+    }
+
     int __cdecl LuaGetValue(void* state)
     {
         Lua lua = Lua::FromState(state);
         if (!lua.Valid())
             return 0;
+        uint32_t scrollId = 0;
+        if (void* scroll = FindScrollbar(lua, scrollId))
+        {
+            lua.PushNumber(Game::CallVirtual<int>(scroll, Scrollbar::GetValue.slot));
+            Game::Release(scroll);
+            return 1;
+        }
         Control slider(lua, Slider::Interface, "Slider");
         if (!slider.Has(Slider::GetValue))
             return ReturnError(lua, "S2UI_GetValue: not a slider");
@@ -161,6 +218,14 @@ namespace
         Lua lua = Lua::FromState(state);
         if (!lua.Valid())
             return 0;
+        uint32_t scrollId = 0;
+        if (void* scroll = FindScrollbar(lua, scrollId))
+        {
+            Game::CallVirtual<bool>(scroll, Scrollbar::SetValue.slot, lua.ToInteger(3), false);
+            Game::Release(scroll);
+            lua.PushBoolean(true);
+            return 1;
+        }
         Control slider(lua, Slider::Interface, "Slider");
         if (!slider.Has(Slider::SetValue))
             return ReturnError(lua, "S2UI_SetValue: not a slider");
@@ -276,6 +341,18 @@ namespace
     }
 }
 
+int ScrollValue(void* window, uint32_t control, int fallback)
+{
+    void* scroll = Game::GetChild(window, control, Scrollbar::Interface);
+    if (!scroll)
+        return fallback;
+    int value = fallback;
+    if (Game::SlotIs(scroll, Scrollbar::GetValue.slot, Scrollbar::GetValue.rva))
+        value = Game::CallVirtual<int>(scroll, Scrollbar::GetValue.slot);
+    Game::Release(scroll);
+    return value;
+}
+
 int SliderValue(void* window, uint32_t control, int fallback)
 {
     void* slider = Game::GetChild(window, control, Slider::Interface);
@@ -293,6 +370,7 @@ void RegisterControlFunctions(const Lua& lua)
     lua.Register(&LuaGetValue, "S2UI_GetValue");
     lua.Register(&LuaSetValue, "S2UI_SetValue");
     lua.Register(&LuaSetRange, "S2UI_SetRange");
+    lua.Register(&LuaScrollSetup, "S2UI_ScrollSetup");
     lua.Register(&LuaGetInput, "S2UI_GetInput");
     lua.Register(&LuaSetInput, "S2UI_SetInput");
     lua.Register(&LuaGetChecked, "S2UI_GetChecked");

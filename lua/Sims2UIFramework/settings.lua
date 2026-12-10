@@ -298,7 +298,8 @@ function Sims2UI.OpenSettings()
         closeTip = "Cancel",
         children = {
             L.Title({ x = 20, y = 16, width = width - 40, height = 34, text = "Mod settings" }),
-            L.Tabs({ id = "s2uiSettingsTabs", gap = 12, x = 20, y = 56, width = pageWidth, height = height - 110, tabs = tabs }),
+            L.Tabs({ id = "s2uiSettingsTabs", gap = 12, x = 20, y = 56, width = pageWidth, height = height - 110, tabs = tabs,
+                scroll = true }),
         },
     }), handlers)
 end

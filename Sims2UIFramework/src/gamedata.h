@@ -58,6 +58,7 @@ namespace GameData
                 { "BaseDialogButton", 0x07B24F0, "81 7C 24 04 11 11 11 11 74 15 81 7C 24 04 22 22 22 22 74 04 32 C0 EB 0C 8B 01 FF 50 70 EB 05 8B" },
                 { "BaseNotification", 0x07B2630, "8B 54 24 08 81 7A 04 F6 59 72 28 74 04 32 C0 EB 08 8B 01 FF 72 08 FF 50 68" },
                 { "TemplateLayoutId", 0x06CA3A6, "B8 00 32 ED FE C3" },
+                { "GetMainToolbar", 0x020DE51, "55 8B EC 51 A1 ?? ?? ?? ?? 85 C0 75 1C 8D 4D FC E8 50 FE FF FF 8D 4D FC" },
                 { "TemplateDestructor", 0x06C96E1, "56 8B F1 E8 38 FD FF FF F6 44 24 08 01 74 0A 6A 1C 56 E8 2C AF 15 00 59 59 8B C6 5E" },
                 { "TemplateButton", 0x07BFF11, "81 7C 24 04 00 20 00 00 0F 85 D1 25 FF FF E8 05 00 00 00 B0" },
                 { "UIServiceManager", 0x020E031, "55 8B EC 51 A1 ?? ?? ?? ?? 85 C0 75 1C 8D 4D FC E8" },
@@ -87,6 +88,7 @@ namespace GameData
                 { "UIServiceManager", 0x0399B0F, "55 8B EC 51 83 3D ?? ?? ?? ?? 00 75 17 8D 4D FC E8 75 1E CA FF 8B 00 8D" },
                 { "WindowManager", 0x0AC1DEE, "55 8B EC 51 83 3D ?? ?? ?? ?? 00 75 18 8D 4D FC E8 47 5C 56 FF 8B 45 FC" },
                 { "RenderSimThumbnail", 0x0040E50, "B8 ?? ?? ?? ?? E8 12 BA A1 00 83 EC 3C 53 56 8B F1 57 89 75 E8 E8 FB 8C" },
+                { "GetMainToolbar", 0x0399A38, "55 8B EC 51 83 3D ?? ?? ?? ?? 00 75 17 8D 4D FC E8 AD FE FF FF 8B 00 8D" },
                 { "StringConstructor", 0x0004E47, "56 8B F1 8D 4E 04 E8 0B FF FF FF 83 66 10 00 C7 06 ?? ?? ?? ?? 8B C6 5E" },
             };
         }
@@ -131,6 +133,7 @@ namespace GameData
         constexpr Rva Vtable = { 0x0DECF0C, 0x0DDFDE0 };
         constexpr Rva SecondVtable = { 0x0DECF8C, 0x0DDFDCC };
         constexpr int VtableSlots = 31;
+        constexpr int DoMessageSlot = 3;
         constexpr Method Destructor = { 5, { 0x06C96E1, 0x00A4FFD } };
         constexpr Method Attach = { 6, { 0x07C001B, 0x01F8B9A } };
         constexpr Method OnNotification = { 13, { 0x07B2630, 0x01C9389 } };
@@ -151,6 +154,9 @@ namespace GameData
         constexpr uint32_t ComboSelect = 0xE8711255;
         constexpr uint32_t OptionSelect = 0x88710F1C;
         constexpr uint32_t SliderChange = 0x887113A3;
+        constexpr uint32_t ScrollChange = 0x4B42DCC7;
+        constexpr uint32_t ScrollRelease = 0x4B42DCC8;
+        constexpr uint32_t MouseMove = 0xC89155E3;
     }
 
     namespace Text
@@ -200,6 +206,19 @@ namespace GameData
         constexpr Method Methods[] = { GetValue, SetValue, SetMin, SetMax };
     }
 
+    namespace Scrollbar
+    {
+        constexpr uint32_t Interface = 0x4B42DA53;
+        constexpr Rva Vtable = { 0x0E57CA4, 0x0E11A58 };
+        constexpr uint32_t FlagNotify = 0x4000;
+        constexpr Method SetValue = { 0x18 / 4, { 0x095B015, 0x032A1A1 } };
+        constexpr Method GetValue = { 0x20 / 4, { 0x0147A30, 0x00FE7B } };
+        constexpr Method SetMin = { 0x24 / 4, { 0x095AF83, 0x032A231 } };
+        constexpr Method SetMax = { 0x2C / 4, { 0x095AF50, 0x032A264 } };
+        constexpr Method SetVisibleRange = { 0x34 / 4, { 0x095B089, 0x032A8C6 } };
+        constexpr Method Methods[] = { SetValue, GetValue, SetMin, SetMax, SetVisibleRange };
+    }
+
     namespace TextEdit
     {
         constexpr uint32_t Interface = 0x231A1C57;
@@ -207,6 +226,12 @@ namespace GameData
         constexpr Method GetText = { 0xC0 / 4, { 0x01C1C80, 0x07FF60D } };
         constexpr Method SetText = { 0xCC / 4, { 0x09520ED, 0x0311686 } };
         constexpr Method Methods[] = { GetText, SetText };
+    }
+
+    namespace Toolbar
+    {
+        constexpr Rva GetMain = { 0x020DE51, 0x0399A38 };
+        constexpr int SetPaused = 17;
     }
 
     namespace Window
@@ -325,6 +350,7 @@ namespace GameData
         { "Button", Button::Vtable, Button::Methods, static_cast<int>(std::size(Button::Methods)) },
         { "List", List::Vtable, List::Methods, static_cast<int>(std::size(List::Methods)) },
         { "Slider", Slider::Vtable, Slider::Methods, static_cast<int>(std::size(Slider::Methods)) },
+        { "Scroll bar", Scrollbar::Vtable, Scrollbar::Methods, static_cast<int>(std::size(Scrollbar::Methods)) },
         { "Text edit", TextEdit::Vtable, TextEdit::Methods, static_cast<int>(std::size(TextEdit::Methods)) },
         { "Image", Image::Vtable, Image::Methods, static_cast<int>(std::size(Image::Methods)) },
         { "UI service manager", Thumbnails::ManagerVtable, Thumbnails::ManagerMethods,

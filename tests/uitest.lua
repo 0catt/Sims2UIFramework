@@ -6,6 +6,51 @@ Sims2UITest.Picture = "Sims2UIFramework/uitest.png"
 Sims2UITest.Frame = "Sims2UIFramework/uitest_background_preview.png"
 Sims2UITest.ButtonImage = "Sims2UIFramework/uitest_button_preview.png"
 
+Sims2UITest.ScrollItems = 20
+Sims2UITest.ScrollShown = 6
+
+function Sims2UITest.FillScroll(window, first)
+    for row = 1, Sims2UITest.ScrollShown do
+        Sims2UI.SetText(window, "scrollRow" .. row, "Row " .. (first + row))
+    end
+    Sims2UI.SetText(window, "scrollStatus", "Scroll value " .. first)
+end
+
+function Sims2UITest.OpenScroll()
+    local L = Sims2UI.Layout
+    local children = {
+        L.Title({ x = 20, y = 16, width = 300, height = 34, text = "Scroll" }),
+        L.Scroll({ id = "testScroll", x = 300, y = 60, height = Sims2UITest.ScrollShown * 28,
+            area = { x = 20, y = 60, width = 280, height = Sims2UITest.ScrollShown * 28 } }),
+        L.Text({ id = "scrollStatus", x = 20, y = 250, width = 380, height = 24, text = "" }),
+    }
+    for row = 1, Sims2UITest.ScrollShown do
+        table.insert(children, L.Text({ id = "scrollRow" .. row, x = 30, y = 60 + (row - 1) * 28, width = 250, height = 26, text = "" }))
+    end
+    Sims2UI.Open(L.Window({ width = 420, height = 340, children = children }), {
+        OnOpen = function(window)
+            local ok, problem = Sims2UI.SetupScroll(window, "testScroll", Sims2UITest.ScrollItems, Sims2UITest.ScrollShown, 0)
+            Sims2UITest.FillScroll(window, 0)
+            if not ok then
+                Sims2UI.SetText(window, "scrollStatus", "Setup: " .. tostring(problem))
+            end
+        end,
+        OnChange = function(window, control, value)
+            if control == "testScroll" then
+                Sims2UITest.FillScroll(window, value)
+            end
+        end,
+        OnScrollEnd = function(window, control, value)
+            if control == "testScroll" then
+                Sims2UI.SetText(window, "scrollStatus", "Stopped at " .. value)
+            end
+        end,
+        OnNotify = function(window, control, value, code)
+            Sims2UI.SetText(window, "scrollStatus", "Event " .. tostring(code) .. " value " .. tostring(value))
+        end,
+    })
+end
+
 function Sims2UITest.OpenTabs()
     local L = Sims2UI.Layout
     Sims2UI.Open(L.Window({
@@ -79,6 +124,7 @@ function Sims2UITest.BuildLayout()
             L.Input({ id = "input", x = 320, y = 250, width = 210, height = 24, text = "Type here" }),
             L.Button({ id = "background", x = 30, y = 300, width = 162, height = 28, text = "Background test" }),
             L.Button({ id = "tabsTest", x = 30, y = 460, width = 162, height = 28, text = "Tabs test" }),
+            L.Button({ id = "scrollTest", x = 200, y = 460, width = 100, height = 28, text = "Scroll test" }),
             L.Text({ x = 30, y = 500, width = 120, height = 24, text = "Number" }),
             L.Number({ id = "number", x = 30, y = 530, min = 1, max = 12, value = 3, tip = "Pick a number" }),
             L.Text({ x = 30, y = 340, width = 250, height = 24, text = "Radio buttons" }),
@@ -169,6 +215,8 @@ function Sims2UITest.Open()
                 Sims2UI.Open(Sims2UITest.BuildBackgroundLayout(), {})
             elseif control == "tabsTest" then
                 Sims2UITest.OpenTabs()
+            elseif control == "scrollTest" then
+                Sims2UITest.OpenScroll()
             elseif control == "read" then
                 Show(window, "Input: \"" .. tostring(Sims2UI.GetInput(window, "input")) .. "\", slider: " ..
                     tostring(Sims2UI.GetValue(window, "slider")) .. ", checkbox: " ..

@@ -10,6 +10,7 @@ Sims2UI.EventHandlers = {
     release = "OnRelease",
     select = "OnSelect",
     change = "OnChange",
+    scrollend = "OnScrollEnd",
     notify = "OnNotify",
     close = "OnClose",
 }
@@ -156,6 +157,9 @@ function Sims2UI.MakeDispatch(handlers, layout)
                 return
             end
         end
+        if (event == "change" or event == "scrollend") and Sims2UI.HandleTabScroll(window, control, value) then
+            return
+        end
         if event == "check" and Sims2UI.HandleRadio(window, control, value) then
             return
         end
@@ -213,6 +217,13 @@ function Sims2UI.ScreenSize()
         return nil, nil
     end
     return S2UI_ScreenSize()
+end
+
+function Sims2UI.SetPaused(paused)
+    if not S2UI_SetPaused then
+        return false
+    end
+    return S2UI_SetPaused(paused and true or false)
 end
 
 function Sims2UI.SetText(window, control, text)

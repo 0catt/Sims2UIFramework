@@ -16,6 +16,8 @@ Layout.Images = {
     NumberFrame = "{499db772,e9f50595}",
     NumberUp = "{499db772,e9f50605}",
     NumberDown = "{499db772,e9f50600}",
+    ScrollTrack = "{499db772,e9f50525}",
+    ScrollThumb = "{499db772,e9f50520}",
 }
 
 Layout.Flags = "winflag_visible=yes winflag_enabled=yes winflag_moveable=yes winflag_sortable=no winflag_pbuff=no " ..

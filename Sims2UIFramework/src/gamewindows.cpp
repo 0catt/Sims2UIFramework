@@ -182,8 +182,28 @@ void* FindGameWindow(uint32_t id, bool& shown)
     return search.found;
 }
 
+namespace
+{
+    int __cdecl LuaSetPaused(void* state)
+    {
+        Lua lua = Lua::FromState(state);
+        if (!lua.Valid())
+            return 0;
+        using GetMainFn = void*(__cdecl*)();
+        void* toolbar = reinterpret_cast<GetMainFn>(Game::Address(GameData::Toolbar::GetMain))();
+        if (!toolbar)
+            return ReturnError(lua, "the game has no toolbar");
+        bool paused = lua.ToBoolean(1);
+        Game::CallVirtual<void>(toolbar, GameData::Toolbar::SetPaused, static_cast<uint8_t>(paused ? 1 : 0),
+                                static_cast<uint8_t>(0));
+        lua.PushBoolean(true);
+        return 1;
+    }
+}
+
 void RegisterGameWindowFunctions(const Lua& lua)
 {
+    lua.Register(&LuaSetPaused, "S2UI_SetPaused");
     lua.Register(&LuaScreenSize, "S2UI_ScreenSize");
     lua.Register(&LuaGameWindowArea, "S2UI_GameWindowArea");
     lua.Register(&LuaForgetGameWindows, "S2UI_ForgetGameWindows");

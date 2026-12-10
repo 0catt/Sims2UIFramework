@@ -7,6 +7,8 @@
 #include "game.h"
 #include "log.h"
 
+#include <algorithm>
+#include <cstdlib>
 #include <cstring>
 #include <unordered_map>
 #include <windows.h>
@@ -22,8 +24,27 @@ namespace
         int32_t value;
     };
 
+    constexpr long kScaleSampleDistance = 40;
+
+    struct ScrollArea
+    {
+        uint32_t control = 0;
+        int32_t area[4] = {};
+        int step = 1;
+    };
+
     struct Window
     {
+        std::vector<ScrollArea> scrollAreas;
+        int32_t mouseX = 0;
+        int32_t mouseY = 0;
+        POINT mouseCursor = {};
+        bool mouseAnchored = false;
+        int32_t anchorX = 0;
+        int32_t anchorY = 0;
+        POINT anchorCursor = {};
+        double scaleX = 1.0;
+        double scaleY = 1.0;
         int number = 0;
         void* dialog = nullptr;
         void* window = nullptr;
@@ -39,6 +60,11 @@ namespace
     std::vector<Window*> s_closedPanels;
     uint32_t s_loadingLayout = 0;
     int s_nextNumber = 1;
+    Window* s_hoverWindow = nullptr;
+    WNDPROC s_gameProc = nullptr;
+    HWND s_gameWindow = nullptr;
+    bool s_gameUnicode = false;
+    int s_wheelRest = 0;
 
     Window* FindByDialog(void* dialog)
     {
@@ -111,7 +137,10 @@ namespace
         case GameData::Notification::OptionSelect:
             return "select";
         case GameData::Notification::SliderChange:
+        case GameData::Notification::ScrollChange:
             return "change";
+        case GameData::Notification::ScrollRelease:
+            return "scrollend";
         default:
             return "notify";
         }
@@ -145,6 +174,8 @@ namespace
         Dispatch(window, "close", 0, 0, 0);
         window.lua.Unref(window.handler);
         std::erase(s_windows, &window);
+        if (s_hoverWindow == &window)
+            s_hoverWindow = nullptr;
         s_closedPanels.push_back(&window);
     }
 
@@ -185,6 +216,163 @@ namespace
         if (message->code == GameData::Notification::ButtonClick && message->control == GameData::Dialog::CloseButton && !window->closeRequested)
             RequestClose(*window);
         return true;
+    }
+
+    bool IsOpen(const Window* window)
+    {
+        return window && std::find(s_windows.begin(), s_windows.end(), window) != s_windows.end() &&
+               !window->closeRequested;
+    }
+
+    bool StepScroll(Window& window, const ScrollArea& target, int notches)
+    {
+        void* scroll = Game::GetChild(window.window, target.control, GameData::Scrollbar::Interface);
+        if (!scroll)
+            return false;
+        bool moved = false;
+        if (Game::SlotIs(scroll, GameData::Scrollbar::GetValue.slot, GameData::Scrollbar::GetValue.rva) &&
+            Game::SlotIs(scroll, GameData::Scrollbar::SetValue.slot, GameData::Scrollbar::SetValue.rva))
+        {
+            const int before = Game::CallVirtual<int>(scroll, GameData::Scrollbar::GetValue.slot);
+            Game::CallVirtual<bool>(scroll, GameData::Scrollbar::SetValue.slot, before - notches * target.step, false);
+            const int after = Game::CallVirtual<int>(scroll, GameData::Scrollbar::GetValue.slot);
+            moved = after != before;
+            if (moved)
+            {
+                const uint32_t control = target.control;
+                Game::Release(scroll);
+                Dispatch(window, "change", control, after, GameData::Notification::ScrollChange);
+                if (IsOpen(&window))
+                    Dispatch(window, "scrollend", control, after, GameData::Notification::ScrollRelease);
+                return true;
+            }
+        }
+        Game::Release(scroll);
+        return true;
+    }
+
+    bool HandleWheel(int delta)
+    {
+        Window* window = s_hoverWindow;
+        if (!IsOpen(window) || window->scrollAreas.empty())
+            return false;
+        POINT cursor = {};
+        if (!GetCursorPos(&cursor))
+            return false;
+        const int32_t x = window->mouseX + static_cast<int32_t>((cursor.x - window->mouseCursor.x) * window->scaleX);
+        const int32_t y = window->mouseY + static_cast<int32_t>((cursor.y - window->mouseCursor.y) * window->scaleY);
+        for (const ScrollArea& area : window->scrollAreas)
+        {
+            if (x < area.area[0] || x >= area.area[2] || y < area.area[1] || y >= area.area[3])
+                continue;
+            const ScrollArea target = area;
+            s_wheelRest += delta;
+            const int notches = s_wheelRest / WHEEL_DELTA;
+            s_wheelRest -= notches * WHEEL_DELTA;
+            if (notches != 0)
+                StepScroll(*window, target, notches);
+            return true;
+        }
+        return false;
+    }
+
+    LRESULT CALLBACK WheelProc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam)
+    {
+        if (message == WM_MOUSEWHEEL && HandleWheel(GET_WHEEL_DELTA_WPARAM(wparam)))
+            return 0;
+        return s_gameUnicode ? CallWindowProcW(s_gameProc, hwnd, message, wparam, lparam)
+                             : CallWindowProcA(s_gameProc, hwnd, message, wparam, lparam);
+    }
+
+    void InstallWheelHook()
+    {
+        if (s_gameProc && IsWindow(s_gameWindow))
+            return;
+        s_gameProc = nullptr;
+        s_gameWindow = nullptr;
+        HWND hwnd = GetActiveWindow();
+        if (!hwnd)
+            return;
+        s_gameUnicode = IsWindowUnicode(hwnd) != FALSE;
+        LONG_PTR previous = s_gameUnicode
+            ? SetWindowLongPtrW(hwnd, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(&WheelProc))
+            : SetWindowLongPtrA(hwnd, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(&WheelProc));
+        if (!previous)
+            return;
+        s_gameProc = reinterpret_cast<WNDPROC>(previous);
+        s_gameWindow = hwnd;
+        Log("Mouse wheel hook installed");
+    }
+
+    void NoteMouse(void* dialog, const Notification* message)
+    {
+        Window* window = FindByDialog(dialog);
+        if (!window)
+            return;
+        const int32_t mouseX = static_cast<int32_t>(message->code);
+        const int32_t mouseY = static_cast<int32_t>(message->control);
+        window->mouseX = mouseX;
+        window->mouseY = mouseY;
+        GetCursorPos(&window->mouseCursor);
+        if (!window->mouseAnchored)
+        {
+            window->mouseAnchored = true;
+            window->anchorX = window->mouseX;
+            window->anchorY = window->mouseY;
+            window->anchorCursor = window->mouseCursor;
+        }
+        const long movedX = window->mouseCursor.x - window->anchorCursor.x;
+        const long movedY = window->mouseCursor.y - window->anchorCursor.y;
+        if (std::abs(movedX) >= kScaleSampleDistance && window->mouseX != window->anchorX)
+            window->scaleX = static_cast<double>(window->mouseX - window->anchorX) / movedX;
+        if (std::abs(movedY) >= kScaleSampleDistance && window->mouseY != window->anchorY)
+            window->scaleY = static_cast<double>(window->mouseY - window->anchorY) / movedY;
+        if (s_hoverWindow != window)
+            s_wheelRest = 0;
+        s_hoverWindow = window;
+        if (!window->scrollAreas.empty())
+            InstallWheelHook();
+    }
+
+    int __cdecl LuaScrollArea(void* state)
+    {
+        Lua lua = Lua::FromState(state);
+        if (!lua.Valid())
+            return 0;
+        Window* window = FindByNumber(lua.ToInteger(1));
+        uint32_t control = 0;
+        if (!window || !lua.ToUnsigned(2, control))
+            return ReturnError(lua, "S2UI_ScrollArea needs a window, a control id, an area and a step");
+        ScrollArea target;
+        target.control = control;
+        for (int index = 0; index < 4; ++index)
+            target.area[index] = lua.ToInteger(3 + index);
+        target.step = lua.ToInteger(7) > 0 ? lua.ToInteger(7) : 1;
+        std::erase_if(window->scrollAreas, [control](const ScrollArea& old) { return old.control == control; });
+        window->scrollAreas.push_back(target);
+        lua.PushBoolean(true);
+        return 1;
+    }
+
+    using DoMessageFn = bool(__thiscall*)(void*, void*, Notification*);
+    DoMessageFn s_baseDoMessage = nullptr;
+
+    bool __fastcall OnMessage(void* dialog, void*, void* source, Notification* message)
+    {
+        if (message && message->type == GameData::Notification::MouseMove)
+            NoteMouse(dialog, message);
+        if (message && (message->type == GameData::Notification::ScrollChange ||
+                        message->type == GameData::Notification::ScrollRelease))
+        {
+            Window* window = FindByDialog(dialog);
+            if (window)
+            {
+                const int value = ScrollValue(window->window, message->control, message->value);
+                Dispatch(*window, EventName(message->type), message->control, value, message->type);
+                return true;
+            }
+        }
+        return s_baseDoMessage(dialog, source, message);
     }
 
     void* LoadDialog(uint32_t layout)
@@ -236,6 +424,8 @@ namespace
         {
             Log("Panel %d: the root window refused it", window->number);
             std::erase(s_windows, window);
+            if (s_hoverWindow == window)
+                s_hoverWindow = nullptr;
             Game::CallVirtual<uint32_t>(dialog, GameData::Interface::ReleaseSlot);
             delete window;
             return 0;
@@ -285,6 +475,8 @@ namespace
 
         void* shownWindow = window->window;
         std::erase(s_windows, window);
+        if (s_hoverWindow == window)
+            s_hoverWindow = nullptr;
         delete window;
         ReleaseDialog(dialog, shownWindow);
         return true;
@@ -539,6 +731,8 @@ void WindowsInit()
     vtable[GameData::Template::Attach.slot] = Game::BaseDialogAttach();
     vtable[GameData::Template::LayoutId.slot] = reinterpret_cast<void*>(&LayoutId);
     vtable[GameData::Template::OnNotification.slot] = reinterpret_cast<void*>(&OnNotification);
+    s_baseDoMessage = reinterpret_cast<DoMessageFn>(vtable[GameData::Template::DoMessageSlot]);
+    vtable[GameData::Template::DoMessageSlot] = reinterpret_cast<void*>(&OnMessage);
 
     InstallLayoutHook();
 }
@@ -558,6 +752,7 @@ void RegisterWindowFunctions(const Lua& lua)
     lua.Register(&LuaGetArea, "S2UI_GetArea");
     lua.Register(&LuaSetArea, "S2UI_SetArea");
     lua.Register(&LuaSetControlArea, "S2UI_SetControlArea");
+    lua.Register(&LuaScrollArea, "S2UI_ScrollArea");
     lua.Register(&LuaSetText, "S2UI_SetText");
     lua.Register(&LuaSetVisible, "S2UI_SetVisible");
 }

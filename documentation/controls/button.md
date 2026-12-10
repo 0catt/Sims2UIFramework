@@ -13,6 +13,8 @@ A clickable button with the game's wide button look.
 | `tip` | Tooltip shown when hovering. |
 | `image` | A game image `"{group,instance}"` or a file in the `Lua` folder, for example `"MyMod/button.png"`, instead of the wide button. `false` makes an invisible button, useful on top of an image. |
 | `showCaption` | `false` hides the caption, for picture-only buttons. |
+| `sound` | `false` makes no click sound. |
+| `focus` | `false` stops it taking the keyboard focus when clicked. |
 
 ### Button images
 
