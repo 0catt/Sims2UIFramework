@@ -88,6 +88,9 @@ Sims2UI.managedPanels = {}
 Sims2UI.lookupCache = nil
 
 function Sims2UI.GameWindowArea(id)
+    if not S2UI_GameWindowArea then
+        return nil
+    end
     local cache = Sims2UI.lookupCache
     if not cache then
         return S2UI_GameWindowArea(id)
@@ -300,6 +303,9 @@ function Sims2UI.FollowPanels()
 end
 
 function Sims2UI.FrameworkTick()
+    if not Sims2UI.Available() then
+        return
+    end
     Sims2UI.lookupCache = {}
     local ok, problem = pcall(function()
         if Sims2UI.BarTick then
@@ -331,6 +337,7 @@ if not Sims2UIForgetRegistered and AddGameCallback and Delegates then
     Sims2UIForgetRegistered = true
     if Delegates.OnLotLoaded then
         AddGameCallback(Delegates.OnLotLoaded, function()
+            Sims2UI.WarnNotLoaded()
             Sims2UI.ForgetGameWindows()
         end, 0)
     end

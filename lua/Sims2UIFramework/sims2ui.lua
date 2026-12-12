@@ -19,6 +19,15 @@ function Sims2UI.Available()
     return S2UI_Open ~= nil
 end
 
+function Sims2UI.WarnNotLoaded()
+    if Sims2UI.Available() or Sims2UIWarned then
+        return
+    end
+    Sims2UIWarned = true
+    Sims2UI.Notify("Sims2UIFramework did not load, so mods that use it won't work. " ..
+        "Check Sims2UIFramework.log in the game's TSBin folder.")
+end
+
 function Sims2UI.Version()
     if not S2UI_Version then
         return nil

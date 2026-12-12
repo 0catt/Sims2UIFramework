@@ -12,6 +12,7 @@
 namespace
 {
     constexpr wchar_t kLegacyVersion[] = L"1.18.0.187";
+    constexpr wchar_t kLegacy189Version[] = L"1.18.0.189";
     constexpr wchar_t kUltimateVersion[] = L"1.17.0.66";
 
     uintptr_t s_base = reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
@@ -67,8 +68,15 @@ namespace
 
     const GameData::Signature& HookSignature()
     {
-        return s_version == Game::Version::Ultimate ? GameData::Signatures::Ultimate::Hook
-                                                    : GameData::Signatures::Legacy::Hook;
+        switch (s_version)
+        {
+        case Game::Version::Ultimate:
+            return GameData::Signatures::Ultimate::Hook;
+        case Game::Version::Legacy189:
+            return GameData::Signatures::Legacy189::Hook;
+        default:
+            return GameData::Signatures::Legacy::Hook;
+        }
     }
 
     bool CheckSignatures(const GameData::Signature* signatures, size_t count)
@@ -79,6 +87,19 @@ namespace
                 return false;
         }
         return true;
+    }
+
+    bool CheckCodeSignatures()
+    {
+        switch (s_version)
+        {
+        case Game::Version::Ultimate:
+            return CheckSignatures(GameData::Signatures::Ultimate::Code, std::size(GameData::Signatures::Ultimate::Code));
+        case Game::Version::Legacy189:
+            return CheckSignatures(GameData::Signatures::Legacy189::Code, std::size(GameData::Signatures::Legacy189::Code));
+        default:
+            return CheckSignatures(GameData::Signatures::Legacy::Code, std::size(GameData::Signatures::Legacy::Code));
+        }
     }
 
     bool CheckSlots(const char* name, const GameData::Rva& vtableRva, const GameData::Method* slots, size_t count)
@@ -143,6 +164,8 @@ namespace Game
             Log("Game version %ls", version);
             if (wcscmp(version, kLegacyVersion) == 0)
                 return Version::Legacy;
+            if (wcscmp(version, kLegacy189Version) == 0)
+                return Version::Legacy189;
             if (wcscmp(version, kUltimateVersion) == 0)
                 return Version::Ultimate;
             return Version::Unknown;
@@ -176,12 +199,7 @@ namespace Game
         if (!MatchSignature(HookSignature(), false))
             return false;
 
-        bool signatures = s_version == Version::Ultimate
-                              ? CheckSignatures(GameData::Signatures::Ultimate::Code,
-                                                std::size(GameData::Signatures::Ultimate::Code))
-                              : CheckSignatures(GameData::Signatures::Legacy::Code,
-                                                std::size(GameData::Signatures::Legacy::Code));
-        if (!signatures)
+        if (!CheckCodeSignatures())
             return false;
 
         for (const GameData::MethodTable& table : GameData::Tables)
@@ -210,6 +228,7 @@ namespace Game
         switch (version)
         {
         case Version::Legacy:
+        case Version::Legacy189:
             return "The Sims 2 Legacy Collection";
         case Version::Ultimate:
             return "The Sims 2 Ultimate Collection";

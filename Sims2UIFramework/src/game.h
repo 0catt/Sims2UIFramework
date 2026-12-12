@@ -11,6 +11,7 @@ namespace Game
         Unknown,
         Legacy,
         Ultimate,
+        Legacy189,
     };
 
     Version VersionOf(const wchar_t* exePath);
@@ -28,7 +29,15 @@ namespace Game
     template <typename T>
     T Pick(const GameData::PerVersion<T>& value)
     {
-        return CurrentVersion() == Version::Ultimate ? value.ultimate : value.legacy;
+        switch (CurrentVersion())
+        {
+        case Version::Ultimate:
+            return value.ultimate;
+        case Version::Legacy189:
+            return value.legacy189;
+        default:
+            return value.legacy;
+        }
     }
 
     void* New(size_t size);
