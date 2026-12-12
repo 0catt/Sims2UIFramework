@@ -56,8 +56,12 @@ Sims2UI.windowStacks = Sims2UI.windowStacks or {}
 Sims2UI.stackStates = Sims2UI.stackStates or {}
 
 function Sims2UI.FirstStackMember(stack)
-    local id = next(stack.members)
-    return id
+    for id, member in pairs(stack.members) do
+        if member.control then
+            return id
+        end
+    end
+    return nil
 end
 
 function Sims2UI.StackMemberMap(stacks)
