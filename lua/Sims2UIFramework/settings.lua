@@ -162,6 +162,10 @@ function Sims2UI.SaveNotificationSeconds(seconds)
     Sims2UI.SetModSetting(Sims2UI.FrameworkId, "notificationseconds", seconds)
 end
 
+function Sims2UI.DebugEnabled()
+    return Sims2UI.GetModSetting(Sims2UI.FrameworkId, "debug", false)
+end
+
 Sims2UI.FrameworkSettings = {
     id = Sims2UI.FrameworkId,
     title = "Sims2UIFramework",
@@ -170,6 +174,8 @@ Sims2UI.FrameworkSettings = {
     iconHeight = 30,
     controls = function(L, width)
         local controls = {
+            L.Text({ x = 16, y = 6, width = 120, height = 20, font = "DefaultFont11", wrapped = false,
+                text = "v" .. (Sims2UI.Version() or "unknown") }),
             L.Title({ x = 16, y = 10, width = width - 32, height = 30, text = "Notifications" }),
             L.Text({ x = 16, y = 48, width = 300, height = 24, text = "Notification Timeout, in seconds", font = "GenSubHeader" }),
             L.Text({ x = 16, y = 72, width = 300, height = 24, text = "In Seconds, Setting it to 0 means they never expire", font = "DefaultFont11" }),
@@ -181,14 +187,16 @@ Sims2UI.FrameworkSettings = {
             L.Text({ x = 42, y = 142, width = width - 58, height = 26, text = "Show the mod bar" }),
             L.Text({ x = 42, y = 166, width = width - 58, height = 20, font = "DefaultFont11",
                 text = "When it's off, type modbar in the cheat console to show it again" }),
-            L.Separator({ x = 16, y = 196, width = width - 32 }),
-            L.Title({ x = 16, y = 200, width = width - 32, height = 30, text = "Debugging" }),
-            L.Button({ id = "s2uiReloadLua", x = 16, y = 238, width = 162, height = 28, text = "Reload Lua",
-                tip = "Reloads every Lua file in the Lua folder" }),
         }
-        if Sims2UITest and Sims2UITest.Open then
-            table.insert(controls, L.Button({ id = "s2uiUiTests", x = 182, y = 238, width = 162, height = 28,
-                text = "UI Tests", tip = "Show UI Tests window" }))
+        if Sims2UI.DebugEnabled() then
+            table.insert(controls, L.Separator({ x = 16, y = 196, width = width - 32 }))
+            table.insert(controls, L.Title({ x = 16, y = 200, width = width - 32, height = 30, text = "Debugging" }))
+            table.insert(controls, L.Button({ id = "s2uiReloadLua", x = 16, y = 238, width = 162, height = 28,
+                text = "Reload Lua", tip = "Reloads every Lua file in the Lua folder" }))
+            if Sims2UITest and Sims2UITest.Open then
+                table.insert(controls, L.Button({ id = "s2uiUiTests", x = 182, y = 238, width = 162, height = 28,
+                    text = "UI Tests", tip = "Show UI Tests window" }))
+            end
         end
         return controls
     end,
