@@ -70,7 +70,7 @@ function Sims2UI.SaveModSettings()
             table.insert(lines, section.keys[key] .. " = " .. section.values[section.keys[key]])
         end
     end
-    local file = io.open(Sims2UI.ModSettingsFile(), "w")
+    local file = Sims2UI.OpenFile(Sims2UI.ModSettingsFile(), "w")
     if not file then
         return false
     end

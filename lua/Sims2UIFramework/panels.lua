@@ -302,6 +302,12 @@ function Sims2UI.FollowPanels()
     end
 end
 
+local function LogStatus(name)
+    if S2UI_LogStatus then
+        S2UI_LogStatus(name)
+    end
+end
+
 function Sims2UI.FrameworkTick()
     if not Sims2UI.Available() then
         return
@@ -317,6 +323,10 @@ function Sims2UI.FrameworkTick()
     end)
     Sims2UI.lookupCache = nil
     if not ok then
+        if Sims2UI.tickProblem ~= tostring(problem) then
+            Sims2UI.tickProblem = tostring(problem)
+            LogStatus("tick-failed")
+        end
         error(problem)
     end
 end
@@ -337,6 +347,11 @@ if not Sims2UIForgetRegistered and AddGameCallback and Delegates then
     Sims2UIForgetRegistered = true
     if Delegates.OnLotLoaded then
         AddGameCallback(Delegates.OnLotLoaded, function()
+            if Sims2UIFramesRunning then
+                LogStatus("lot-frames")
+            else
+                LogStatus("lot-no-frames")
+            end
             Sims2UI.WarnNotLoaded()
             Sims2UI.ForgetGameWindows()
         end, 0)
@@ -352,6 +367,10 @@ if not Sims2UIFollowRegistered and AddGameCallback and Delegates and Delegates.O
     Sims2UIFollowRegistered = true
     local frames = 0
     AddGameCallback(Delegates.OnFrameUpdate, function()
+        if not Sims2UIFramesRunning then
+            Sims2UIFramesRunning = true
+            LogStatus("frames-running")
+        end
         frames = frames + 1
         if frames >= 10 then
             frames = 0

@@ -24,6 +24,7 @@
     <ClCompile Include="src\layouts.cpp" />
     <ClCompile Include="src\files.cpp" />
     <ClCompile Include="src\images.cpp" />
+    <ClCompile Include="src\paths.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\log.h" />
@@ -39,6 +40,7 @@
     <ClInclude Include="src\layouts.h" />
     <ClInclude Include="src\files.h" />
     <ClInclude Include="src\images.h" />
+    <ClInclude Include="src\paths.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>17.0</VCProjectVersion>

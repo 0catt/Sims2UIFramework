@@ -2,6 +2,7 @@
 #include "game.h"
 #include "gamedata.h"
 #include "log.h"
+#include "paths.h"
 
 #include <windows.h>
 
@@ -57,13 +58,13 @@ namespace
 
 std::string FrameworkTempFolder()
 {
-    char temp[MAX_PATH] = {};
-    DWORD length = GetTempPathA(MAX_PATH, temp);
+    wchar_t temp[MAX_PATH] = {};
+    DWORD length = GetTempPathW(MAX_PATH, temp);
     if (length == 0 || length >= MAX_PATH)
         return {};
-    std::string folder = std::string(temp) + "Sims2UIFramework";
-    CreateDirectoryA(folder.c_str(), nullptr);
-    return folder;
+    std::wstring folder = std::wstring(temp) + L"Sims2UIFramework";
+    CreateDirectoryW(folder.c_str(), nullptr);
+    return GamePath(folder);
 }
 
 bool InstallLayoutHook()
@@ -97,7 +98,7 @@ uint32_t AddTextLayout(const char* text)
     std::string path = folder + name;
 
     FILE* file = nullptr;
-    if (fopen_s(&file, path.c_str(), "wb") != 0 || !file)
+    if (_wfopen_s(&file, WidePath(path).c_str(), L"wb") != 0 || !file)
     {
         Log("Could not write layout file %s", path.c_str());
         return 0;
@@ -114,6 +115,6 @@ void RemoveTextLayout(uint32_t layout)
     auto found = s_files.find(layout);
     if (found == s_files.end())
         return;
-    DeleteFileA(found->second.c_str());
+    DeleteFileW(WidePath(found->second).c_str());
     s_files.erase(found);
 }

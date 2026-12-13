@@ -3,6 +3,7 @@
 #include "gamedata.h"
 #include "layouts.h"
 #include "log.h"
+#include "paths.h"
 #include "uiwindows.h"
 
 #include <windows.h>
@@ -51,7 +52,7 @@ namespace
     uint64_t FileStamp(const std::string& path)
     {
         WIN32_FILE_ATTRIBUTE_DATA info = {};
-        if (!GetFileAttributesExA(path.c_str(), GetFileExInfoStandard, &info))
+        if (!GetFileAttributesExW(WidePath(path).c_str(), GetFileExInfoStandard, &info))
             return 0;
         uint64_t written = (static_cast<uint64_t>(info.ftLastWriteTime.dwHighDateTime) << 32) |
                            info.ftLastWriteTime.dwLowDateTime;
@@ -61,7 +62,7 @@ namespace
     bool ReadImage(const std::string& path, std::vector<uint8_t>& data)
     {
         FILE* file = nullptr;
-        if (fopen_s(&file, path.c_str(), "rb") != 0 || !file)
+        if (_wfopen_s(&file, WidePath(path).c_str(), L"rb") != 0 || !file)
         {
             Log("Image %s: file not found", path.c_str());
             return false;
@@ -131,7 +132,7 @@ namespace
         Put(data, 0x3C, 1);
 
         FILE* file = nullptr;
-        if (fopen_s(&file, path.c_str(), "wb") != 0 || !file)
+        if (_wfopen_s(&file, WidePath(path).c_str(), L"wb") != 0 || !file)
         {
             Log("Could not write %s", path.c_str());
             return false;
@@ -143,14 +144,15 @@ namespace
 
     void RemoveOldPackages(const std::string& folder)
     {
-        WIN32_FIND_DATAA found = {};
-        HANDLE search = FindFirstFileA((folder + "\\images_*.package").c_str(), &found);
+        std::wstring wide = WidePath(folder);
+        WIN32_FIND_DATAW found = {};
+        HANDLE search = FindFirstFileW((wide + L"\\images_*.package").c_str(), &found);
         if (search == INVALID_HANDLE_VALUE)
             return;
         do
         {
-            DeleteFileA((folder + "\\" + found.cFileName).c_str());
-        } while (FindNextFileA(search, &found));
+            DeleteFileW((wide + L"\\" + found.cFileName).c_str());
+        } while (FindNextFileW(search, &found));
         FindClose(search);
     }
 

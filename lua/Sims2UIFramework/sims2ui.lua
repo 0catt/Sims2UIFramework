@@ -312,8 +312,19 @@ function Sims2UI.Trim(text)
     return trimmed or ""
 end
 
+function Sims2UI.FilePath(path)
+    if S2UI_FilePath then
+        return S2UI_FilePath(path) or path
+    end
+    return path
+end
+
+function Sims2UI.OpenFile(path, mode)
+    return io.open(Sims2UI.FilePath(path), mode) or io.open(path, mode)
+end
+
 function Sims2UI.ReadTextFile(path)
-    local file = io.open(path, "r")
+    local file = Sims2UI.OpenFile(path, "r")
     if not file then
         return nil
     end
@@ -336,7 +347,7 @@ function Sims2UI.ReloadLua()
         local normalized = string.gsub(path, "\\", "/")
         local relative = string.sub(normalized, string.len(root) + 2)
         if string.find(relative, "/", 1, true) then
-            local ok, problem = pcall(dofile, path)
+            local ok, problem = pcall(dofile, Sims2UI.FilePath(path))
             if ok then
                 loaded = loaded + 1
             else

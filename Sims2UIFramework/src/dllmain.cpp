@@ -34,7 +34,11 @@ namespace
         RegisterFileFunctions(api);
         RegisterImageFunctions(api);
         if (s_setups == 1)
+        {
             Log("Sims2UIFramework ready");
+            if (GetModuleHandleW(L"TS2Hook.dll"))
+                Log("TS2Hook.dll is present");
+        }
     }
 
     DWORD WINAPI InitThread(LPVOID parameter)

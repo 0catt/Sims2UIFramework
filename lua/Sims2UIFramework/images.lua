@@ -61,7 +61,7 @@ function Sims2UI.ReadUInt32(text, first)
 end
 
 function Sims2UI.PngSize(path)
-    local file = io.open(Sims2UI.ImageFile(path), "rb")
+    local file = Sims2UI.OpenFile(Sims2UI.ImageFile(path), "rb")
     if not file then
         return nil, "was not found"
     end

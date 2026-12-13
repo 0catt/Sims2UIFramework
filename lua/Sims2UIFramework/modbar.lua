@@ -350,6 +350,12 @@ function Sims2UI.BarClick(window, control)
     end
 end
 
+local function LogStatus(name)
+    if S2UI_LogStatus then
+        S2UI_LogStatus(name)
+    end
+end
+
 function Sims2UI.OpenBar()
     if Sims2UIBarWindow or Sims2UI.BarHidden() then
         return
@@ -371,10 +377,12 @@ function Sims2UI.OpenBar()
     })
     if not window then
         Sims2UI.CloseBar()
+        LogStatus("bar-failed")
         Sims2UI.Notify("Sims2UI: could not open the mod bar: " .. tostring(problem))
         return
     end
     Sims2UIBarWindow = window
+    LogStatus("bar-opened")
 end
 
 function Sims2UI.CloseBar()
