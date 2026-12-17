@@ -66,5 +66,5 @@ These are in the `[sims2uiframework]` section:
 |---|---|---|
 | `modbar` | `off` hides the mod bar. Also the "Show the mod bar" checkbox. | `on` |
 | `notificationseconds` | How long notifications stay on screen. `0` keeps them until clicked. | `30` |
-| `debug` | `1` shows the Debugging buttons in the settings window. Only in this file. | `0` |
+| `debug` | `true` shows the Debugging buttons in the settings window. Only in this file. | `false` |
 | `settingswidth`, `settingsheight` | Size of the settings window. | `720`, `580` |

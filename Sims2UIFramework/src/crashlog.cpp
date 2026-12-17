@@ -1,3 +1,13 @@
+/*
+* Sims2UIFramework - crashlog.cpp
+*
+* Framework records in the log when a game crash/errors happened 
+* Debug only
+*
+* Copyright (c) 2026 0Catt
+* Licensed under the MIT License. See LICENSE for details.
+*/
+
 #include "crashlog.h"
 #include "game.h"
 #include "log.h"
@@ -30,5 +40,5 @@ namespace
 
 void InstallCrashLog()
 {
-    AddVectoredExceptionHandler(0, &OnException);
+    AddVectoredExceptionHandler(0, &OnException); // asks windows to call OnException before the game's own error handler
 }

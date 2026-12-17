@@ -58,6 +58,11 @@ end
 
 function Sims2UI.SaveModSettings()
     local settings = Sims2UI.LoadModSettings()
+    local framework = Sims2UI.SettingsSection(settings, Sims2UI.FrameworkId)
+    if not framework.values.debug then
+        table.insert(framework.keys, "debug")
+        framework.values.debug = "false"
+    end
     local lines = {}
     for index = 1, table.getn(settings.order) do
         local name = settings.order[index]

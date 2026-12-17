@@ -3,6 +3,7 @@ Sims2UI.bar = Sims2UI.bar or { buttons = {}, page = 1, sequence = 0 }
 Sims2UI.bar.expected = {}
 Sims2UI.BarSettingsIcon = "Sims2UIFramework/assets/settings.png"
 Sims2UI.BarBackground = "Sims2UIFramework/assets/modbar2.png"
+Sims2UI.BarCustomBackground = "Sims2UIFramework/assets/custom/modbar.png"
 Sims2UI.BarIconWidth = 30
 Sims2UI.BarIconHeight = 30
 Sims2UI.BarPadding = 4
@@ -263,11 +264,18 @@ function Sims2UI.BuildBarLayout()
     return L.Panel({ width = width, height = height, background = false, children = children })
 end
 
+function Sims2UI.BarBackgroundImage()
+    if Sims2UI.PngSize(Sims2UI.BarCustomBackground) then
+        return Sims2UI.BarCustomBackground
+    end
+    return Sims2UI.BarBackground
+end
+
 function Sims2UI.BuildBarBackgroundLayout()
     return Sims2UI.Layout.Panel({
         width = Sims2UI.bar.width,
         height = Sims2UI.bar.height + Sims2UI.BarTuck,
-        background = Sims2UI.BarBackground,
+        background = Sims2UI.BarBackgroundImage(),
     })
 end
 
