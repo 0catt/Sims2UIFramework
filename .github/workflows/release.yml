@@ -52,7 +52,7 @@ jobs:
           Copy-Item assets/* "$stage/Lua/Sims2UIFramework/assets/" -Recurse
           Copy-Item tests/uitest.lua, tests/uitest.png, tests/uitest_background_preview.png, tests/uitest_button_preview.png "$stage/Lua/Sims2UIFramework/"
           New-Item -ItemType Directory -Force "$stage/custom" | Out-Null
-          Copy-Item art/custom_cleanui/modbar.png, art/custom_cleanui/modbar.txt "$stage/custom/"
+          Copy-Item art/custom_cleanui/* "$stage/custom/"
           Copy-Item documentation/README_BUILD.txt "$stage/README.txt"
           Push-Location $stage
           7z a "../$name.zip" TSBin Lua custom README.txt

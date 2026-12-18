@@ -1,11 +1,16 @@
--- Mod bar settings, used only with modbar.png in this folder. Values are in pixels.
+-- Mod bar settings, used only with a custom modbar.png or modbar_expanded.png in this folder. Values are in pixels.
+-- [default] is used when the wants panel is closed, [expanded] when it is open.
+-- Anything missing from [expanded] uses the [default] value.
+-- modbar_expanded.png is the background for the open wants panel; without it modbar.png is used for both.
 -- inset: space between the bar and each side of the wants panel
 -- padding: space inside the bar before the first icon and after the settings icon
 -- gap: space between icons
--- shrink: extra width taken off when the wants panel is expanded
+-- shrink: extra width taken off
 -- tuck: how far the bar background hides under the wants panel
 -- offset: moves the bar up (negative) or down (positive)
 -- shift: moves the bar left (negative) or right (positive)
+
+[default]
 inset = 10
 padding = 8
 gap = 2
@@ -13,3 +18,12 @@ shrink = 14
 tuck = 6
 offset = 0
 shift = 2
+
+[expanded]
+inset = 10
+padding = 8
+gap = 2
+shrink = 20
+tuck = 1
+offset = 0
+shift = -2

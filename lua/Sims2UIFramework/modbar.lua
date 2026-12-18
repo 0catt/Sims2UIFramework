@@ -5,6 +5,7 @@ Sims2UI.BarSettingsIcon = "Sims2UIFramework/assets/settings.png"
 Sims2UI.BarBackground = "Sims2UIFramework/assets/modbar2.png"
 Sims2UI.BarCustomBackground = "Sims2UIFramework/assets/custom/modbar.png"
 Sims2UI.BarCustomSettings = "Sims2UIFramework/assets/custom/modbar.txt"
+Sims2UI.BarCustomExpandedBackground = "Sims2UIFramework/assets/custom/modbar_expanded.png"
 Sims2UI.BarIconWidth = 30
 Sims2UI.BarIconHeight = 30
 Sims2UI.BarPadding = 4
@@ -195,35 +196,60 @@ for _, option in pairs(Sims2UI.BarCustomOptions) do
     Sims2UI.BarDefaults[option.field] = Sims2UI[option.field]
 end
 
-function Sims2UI.ApplyBarCustomSettings()
+function Sims2UI.HasBarCustomBackground()
+    return Sims2UI.PngSize(Sims2UI.BarCustomBackground) or Sims2UI.PngSize(Sims2UI.BarCustomExpandedBackground)
+end
+
+function Sims2UI.ReadBarCustomSettings()
+    local sections = { default = {}, expanded = {} }
+    local text = Sims2UI.ReadTextFile(Sims2UI.ImageFile(Sims2UI.BarCustomSettings))
+    if not text then
+        return sections
+    end
+    local section = sections.default
+    for line in string.gfind(text, "[^\r\n]+") do
+        local _, _, header = string.find(line, "^%s*%[%s*(%a+)%s*%]%s*$")
+        if header then
+            section = sections[string.lower(header)]
+        elseif section then
+            local _, _, name, value = string.find(line, "^%s*(%a+)%s*=%s*(%-?%d+)%s*$")
+            local option = name and Sims2UI.BarCustomOptions[string.lower(name)]
+            local number = tonumber(value)
+            if option and number and (option.signed or number >= 0) then
+                section[option.field] = number
+            end
+        end
+    end
+    return sections
+end
+
+function Sims2UI.ApplyBarCustomSettings(expanded)
     for field, value in pairs(Sims2UI.BarDefaults) do
         Sims2UI[field] = value
     end
-    if not Sims2UI.PngSize(Sims2UI.BarCustomBackground) then
+    if not Sims2UI.HasBarCustomBackground() then
         return
     end
-    local text = Sims2UI.ReadTextFile(Sims2UI.ImageFile(Sims2UI.BarCustomSettings))
-    if not text then
-        return
+    local sections = Sims2UI.ReadBarCustomSettings()
+    for field, value in pairs(sections.default) do
+        Sims2UI[field] = value
     end
-    for line in string.gfind(text, "[^\r\n]+") do
-        local _, _, name, value = string.find(line, "^%s*(%a+)%s*=%s*(%-?%d+)%s*$")
-        local option = name and Sims2UI.BarCustomOptions[string.lower(name)]
-        local number = tonumber(value)
-        if option and number and (option.signed or number >= 0) then
-            Sims2UI[option.field] = number
+    if expanded then
+        for field, value in pairs(sections.expanded) do
+            Sims2UI[field] = value
         end
     end
 end
 
 function Sims2UI.BuildBarLayout()
     local L = Sims2UI.Layout
-    Sims2UI.ApplyBarCustomSettings()
     local count = table.getn(Sims2UI.bar.buttons)
     local width = Sims2UI.BarWidth
     local frameWidth = Sims2UI.BarFrameWidth()
     Sims2UI.bar.frameWidth = frameWidth
-    local expanded = false
+    local expanded = frameWidth ~= nil and Sims2UI.AttachLayout(Sims2UI.Attach.Wants) == "expanded"
+    Sims2UI.bar.expanded = expanded
+    Sims2UI.ApplyBarCustomSettings(expanded)
     if frameWidth then
         local inset = Sims2UI.BarInset
         local narrowest = 2 * Sims2UI.BarSidePadding + Sims2UI.BarIconWidth
@@ -231,7 +257,6 @@ function Sims2UI.BuildBarLayout()
             inset = Sims2UI.BarDefaults.BarInset
         end
         width = frameWidth - 2 * inset
-        expanded = Sims2UI.AttachLayout(Sims2UI.Attach.Wants) == "expanded"
         if expanded then
             width = width - Sims2UI.BarExpandedShrink
         end
@@ -312,6 +337,9 @@ function Sims2UI.BuildBarLayout()
 end
 
 function Sims2UI.BarBackgroundImage()
+    if Sims2UI.bar.expanded and Sims2UI.PngSize(Sims2UI.BarCustomExpandedBackground) then
+        return Sims2UI.BarCustomExpandedBackground
+    end
     if Sims2UI.PngSize(Sims2UI.BarCustomBackground) then
         return Sims2UI.BarCustomBackground
     end
@@ -478,7 +506,8 @@ function Sims2UI.BarTick()
     Sims2UI.TakeBarQueue()
     if Sims2UIBarWindow and not Sims2UI.bar.pending then
         local frameWidth = Sims2UI.BarFrameWidth()
-        if frameWidth and frameWidth ~= Sims2UI.bar.frameWidth then
+        local expanded = frameWidth ~= nil and Sims2UI.AttachLayout(Sims2UI.Attach.Wants) == "expanded"
+        if frameWidth and (frameWidth ~= Sims2UI.bar.frameWidth or expanded ~= Sims2UI.bar.expanded) then
             Sims2UI.RebuildBar()
         end
     end
