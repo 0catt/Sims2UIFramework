@@ -1,0 +1,15 @@
+-- Mod bar settings, used only with modbar.png in this folder. Values are in pixels.
+-- inset: space between the bar and each side of the wants panel
+-- padding: space inside the bar before the first icon and after the settings icon
+-- gap: space between icons
+-- shrink: extra width taken off when the wants panel is expanded
+-- tuck: how far the bar background hides under the wants panel
+-- offset: moves the bar up (negative) or down (positive)
+-- shift: moves the bar left (negative) or right (positive)
+inset = 10
+padding = 8
+gap = 2
+shrink = 14
+tuck = 6
+offset = 0
+shift = 2

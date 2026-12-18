@@ -4,6 +4,7 @@ Sims2UI.bar.expected = {}
 Sims2UI.BarSettingsIcon = "Sims2UIFramework/assets/settings.png"
 Sims2UI.BarBackground = "Sims2UIFramework/assets/modbar2.png"
 Sims2UI.BarCustomBackground = "Sims2UIFramework/assets/custom/modbar.png"
+Sims2UI.BarCustomSettings = "Sims2UIFramework/assets/custom/modbar.txt"
 Sims2UI.BarIconWidth = 30
 Sims2UI.BarIconHeight = 30
 Sims2UI.BarPadding = 4
@@ -14,6 +15,7 @@ Sims2UI.BarInset = 8
 Sims2UI.BarExpandedShrink = 14
 Sims2UI.BarOffset = 0
 Sims2UI.BarWidth = 223
+Sims2UI.BarShift = 0
 Sims2UI.BarPrevious = "{499db772,cb002305}"
 Sims2UI.BarNext = "{499db772,cb002300}"
 Sims2UI.BarArrowWidth = 20
@@ -175,15 +177,60 @@ function Sims2UI.BarFrameWidth()
     return nil
 end
 
+
+---CleanUI has a slightly different UI size so simply replacing the asset is not enough
+---created a file modfile.txt with configurable values that allows to set this for your own asset, if you use something that is not clean ui.
+Sims2UI.BarCustomOptions = {
+    inset = { field = "BarInset" },
+    padding = { field = "BarSidePadding" },
+    gap = { field = "BarGap" },
+    shrink = { field = "BarExpandedShrink" },
+    tuck = { field = "BarTuck" },
+    offset = { field = "BarOffset", signed = true },
+    shift = { field = "BarShift", signed = true },
+}
+
+Sims2UI.BarDefaults = {}
+for _, option in pairs(Sims2UI.BarCustomOptions) do
+    Sims2UI.BarDefaults[option.field] = Sims2UI[option.field]
+end
+
+function Sims2UI.ApplyBarCustomSettings()
+    for field, value in pairs(Sims2UI.BarDefaults) do
+        Sims2UI[field] = value
+    end
+    if not Sims2UI.PngSize(Sims2UI.BarCustomBackground) then
+        return
+    end
+    local text = Sims2UI.ReadTextFile(Sims2UI.ImageFile(Sims2UI.BarCustomSettings))
+    if not text then
+        return
+    end
+    for line in string.gfind(text, "[^\r\n]+") do
+        local _, _, name, value = string.find(line, "^%s*(%a+)%s*=%s*(%-?%d+)%s*$")
+        local option = name and Sims2UI.BarCustomOptions[string.lower(name)]
+        local number = tonumber(value)
+        if option and number and (option.signed or number >= 0) then
+            Sims2UI[option.field] = number
+        end
+    end
+end
+
 function Sims2UI.BuildBarLayout()
     local L = Sims2UI.Layout
+    Sims2UI.ApplyBarCustomSettings()
     local count = table.getn(Sims2UI.bar.buttons)
     local width = Sims2UI.BarWidth
     local frameWidth = Sims2UI.BarFrameWidth()
     Sims2UI.bar.frameWidth = frameWidth
     local expanded = false
     if frameWidth then
-        width = frameWidth - 2 * Sims2UI.BarInset
+        local inset = Sims2UI.BarInset
+        local narrowest = 2 * Sims2UI.BarSidePadding + Sims2UI.BarIconWidth
+        if frameWidth - 2 * inset < narrowest then
+            inset = Sims2UI.BarDefaults.BarInset
+        end
+        width = frameWidth - 2 * inset
         expanded = Sims2UI.AttachLayout(Sims2UI.Attach.Wants) == "expanded"
         if expanded then
             width = width - Sims2UI.BarExpandedShrink
@@ -373,6 +420,7 @@ function Sims2UI.OpenBar()
         modes = { Sims2UI.Mode.Live },
         attach = Sims2UI.Attach.Wants,
         anchor = Sims2UI.Anchor.Top,
+        x = Sims2UI.BarShift,
         y = Sims2UI.BarOffset - Sims2UI.BarTuck,
         layer = Sims2UI.Layer.Under,
         tuck = Sims2UI.BarTuck,
@@ -381,6 +429,7 @@ function Sims2UI.OpenBar()
         modes = { Sims2UI.Mode.Live },
         attach = Sims2UI.Attach.Wants,
         anchor = Sims2UI.Anchor.Top,
+        x = Sims2UI.BarShift,
         y = Sims2UI.BarOffset,
     })
     if not window then
