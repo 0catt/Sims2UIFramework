@@ -120,6 +120,12 @@ namespace GameData
         }
     }
 
+    namespace Globals 
+    {
+        constexpr Rva Get = { 0x020DDFB, 0x0399A0D, 0x020E0CB };
+        constexpr int SimulatorSlot = 3; // the value that returns the simulator for SimulationReady()
+    }
+
     namespace Interface
     {
         constexpr int AddRefSlot = 1;

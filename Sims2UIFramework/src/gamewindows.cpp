@@ -199,6 +199,19 @@ namespace
         lua.PushBoolean(true);
         return 1;
     }
+
+    // Lua doesn't know if the simulaton exists so GetSimulatorGlobal crashes if it doesn't, like loading a lot or closing the game. Couldn't be wrapped in a pcall so this is the solution for it
+    int __cdecl LuaSimulatorReady(void* state)
+    {
+        Lua lua = Lua::FromState(state);
+        if (!lua.Valid())
+            return 0;
+        using GetGlobalsFn = void* (__cdecl*)();
+        void* globals = reinterpret_cast<GetGlobalsFn>(Game::Address(GameData::Globals::Get))();
+        void* simulator = globals ? Game::CallVirtual<void*>(globals, GameData::Globals::SimulatorSlot) : nullptr;
+        lua.PushBoolean(simulator != nullptr);
+        return 1;
+    }
 }
 
 void RegisterGameWindowFunctions(const Lua& lua)
@@ -208,4 +221,5 @@ void RegisterGameWindowFunctions(const Lua& lua)
     lua.Register(&LuaGameWindowArea, "S2UI_GameWindowArea");
     lua.Register(&LuaForgetGameWindows, "S2UI_ForgetGameWindows");
     lua.Register(&LuaDumpWindows, "S2UI_DumpWindows");
+    lua.Register(&LuaSimulatorReady, "S2UI_SimulatorReady");
 }

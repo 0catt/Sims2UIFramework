@@ -235,6 +235,13 @@ function Sims2UI.SetPaused(paused)
     return S2UI_SetPaused(paused and true or false)
 end
 
+function Sims2UI.SimulatorReady()
+    if not S2UI_SimulatorReady then
+        return true
+    end
+    return S2UI_SimulatorReady()
+end
+
 function Sims2UI.SetText(window, control, text)
     return S2UI_SetText(window, Sims2UI.IdArgument(control), tostring(text))
 end
@@ -358,6 +365,7 @@ function Sims2UI.ReloadLua()
     RegisterCheat = registerCheat
     return loaded, failed
 end
+
 
 RegisterCheat("reloadlua", "reloadlua: Reloads every Lua file in the Lua folder.", function()
     Sims2UI.ReloadLuaAndReport()
