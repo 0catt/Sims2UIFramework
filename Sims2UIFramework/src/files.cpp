@@ -34,6 +34,8 @@ namespace
 		{ "lot-frames", "Lot loaded, OnFrameUpdate ok" },
 		{ "lot-no-frames", "Lot loaded, OnFrameUpdate has not run yet" },
 		{ "tick-failed", "Frame update failed" },
+		{ "ticker-running", "Ticker is running the framework (OnFrameUpdate not running)" },
+		{ "ticker-off", "OnFrameUpdate not running, ticker is turned off in modsettings.ini" },
 		{ "bar-opened", "Mod bar opened" },
 		{ "bar-failed", "Mod bar could not open" },
 	};

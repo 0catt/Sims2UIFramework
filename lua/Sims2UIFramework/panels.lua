@@ -347,6 +347,7 @@ if not Sims2UIForgetRegistered and AddGameCallback and Delegates then
     Sims2UIForgetRegistered = true
     if Delegates.OnLotLoaded then
         AddGameCallback(Delegates.OnLotLoaded, function()
+            Sims2UILotLoaded = true
             if Sims2UIFramesRunning then
                 LogStatus("lot-frames")
             else
@@ -363,6 +364,37 @@ if not Sims2UIForgetRegistered and AddGameCallback and Delegates then
     end
 end
 
+Sims2UITickQueue = Sims2UITickQueue or {}
+Sims2UI.tickCallbacks = Sims2UI.tickCallbacks or {}
+Sims2UI.tickOrder = Sims2UI.tickOrder or {}
+
+function Sims2UI.OnTick(id, callback)
+    if type(id) ~= "string" or type(callback) ~= "function" then
+        return nil, "OnTick needs an id and a function"
+    end
+    if not Sims2UI.tickCallbacks[id] then
+        table.insert(Sims2UI.tickOrder, id)
+    end
+    Sims2UI.tickCallbacks[id] = callback
+    return true
+end
+
+function Sims2UI.RunTicks()
+    if table.getn(Sims2UITickQueue) > 0 then
+        local queue = Sims2UITickQueue
+        Sims2UITickQueue = {}
+        for index = 1, table.getn(queue) do
+            Sims2UI.OnTick(queue[index].id, queue[index].callback)
+        end
+    end
+    for index = 1, table.getn(Sims2UI.tickOrder) do
+        local callback = Sims2UI.tickCallbacks[Sims2UI.tickOrder[index]]
+        if callback then
+            pcall(callback)
+        end
+    end
+end
+
 if not Sims2UIFollowRegistered and AddGameCallback and Delegates and Delegates.OnFrameUpdate then
     Sims2UIFollowRegistered = true
     local frames = 0
@@ -371,14 +403,44 @@ if not Sims2UIFollowRegistered and AddGameCallback and Delegates and Delegates.O
             Sims2UIFramesRunning = true
             LogStatus("frames-running")
         end
+        Sims2UI.RunTicks()
         frames = frames + 1
         if frames >= 10 then
             frames = 0
             if Sims2UI and Sims2UI.FrameworkTick then
-                Sims2UI.FrameworkTick()
+                pcall(Sims2UI.FrameworkTick)
             end
         end
     end)
+end
+
+if not Sims2UITickerStarted and S2UI_StartTicker then
+    local waited = 0
+    local enabled = nil
+    Sims2UITickerStarted = S2UI_StartTicker(function()
+        if enabled == nil and Sims2UI.TickerEnabled then
+            local ok, value = pcall(Sims2UI.TickerEnabled)
+            enabled = not ok or value
+        end
+        if Sims2UIFramesRunning or not Sims2UILotLoaded then
+            return
+        end
+        if waited < 20 then
+            waited = waited + 1
+            return
+        end
+        if not Sims2UITickerRunning then
+            Sims2UITickerRunning = true
+            LogStatus(enabled and "ticker-running" or "ticker-off")
+        end
+        if not enabled then
+            return
+        end
+        if Sims2UI.FrameworkTick then
+            pcall(Sims2UI.FrameworkTick)
+        end
+        Sims2UI.RunTicks()
+    end, 150)
 end
 
 function Sims2UI.OpenPanel(layout, handlers, options)

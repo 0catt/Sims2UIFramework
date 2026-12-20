@@ -63,6 +63,10 @@ function Sims2UI.SaveModSettings()
         table.insert(framework.keys, "debug")
         framework.values.debug = "false"
     end
+    if not framework.values.experimentalticker then
+        table.insert(framework.keys, "experimentalticker")
+        framework.values.experimentalticker = "true"
+    end
     local lines = {}
     for index = 1, table.getn(settings.order) do
         local name = settings.order[index]
@@ -117,6 +121,14 @@ function Sims2UI.SetModSetting(mod, key, value)
     end
     section.values[key] = tostring(value)
     return Sims2UI.SaveModSettings()
+end
+
+function Sims2UI.TickerEnabled()
+    local framework = Sims2UI.SettingsSection(Sims2UI.LoadModSettings(), Sims2UI.FrameworkId)
+    if not framework.values.experimentalticker then
+        Sims2UI.SaveModSettings()
+    end
+    return Sims2UI.GetModSetting(Sims2UI.FrameworkId, "experimentalticker", true)
 end
 
 function Sims2UI.AddSettings(page)
@@ -192,14 +204,21 @@ Sims2UI.FrameworkSettings = {
             L.Text({ x = 42, y = 142, width = width - 58, height = 26, text = "Show the mod bar" }),
             L.Text({ x = 42, y = 166, width = width - 58, height = 20, font = "DefaultFont11",
                 text = "When it's off, type modbar in the cheat console to show it again" }),
+            L.Separator({ x = 16, y = 196, width = width - 32 }),
+            L.Title({ x = 16, y = 200, width = width - 32, height = 30, text = "Experimental" }),
+            L.Checkbox({ id = "s2uiTicker", x = 16, y = 244, width = 20, height = 14 }),
+            L.Text({ x = 42, y = 238, width = width - 58, height = 26,
+                text = "Use Experimental Ticker" }),
+            L.Text({ x = 42, y = 262, width = width - 58, height = 20, font = "DefaultFont11",
+                text = "Changing this requires a restart" }),
         }
         if Sims2UI.DebugEnabled() then
-            table.insert(controls, L.Separator({ x = 16, y = 196, width = width - 32 }))
-            table.insert(controls, L.Title({ x = 16, y = 200, width = width - 32, height = 30, text = "Debugging" }))
-            table.insert(controls, L.Button({ id = "s2uiReloadLua", x = 16, y = 238, width = 162, height = 28,
+            table.insert(controls, L.Separator({ x = 16, y = 292, width = width - 32 }))
+            table.insert(controls, L.Title({ x = 16, y = 296, width = width - 32, height = 30, text = "Debugging" }))
+            table.insert(controls, L.Button({ id = "s2uiReloadLua", x = 16, y = 334, width = 162, height = 28,
                 text = "Reload Lua", tip = "Reloads every Lua file in the Lua folder" }))
             if Sims2UITest and Sims2UITest.Open then
-                table.insert(controls, L.Button({ id = "s2uiUiTests", x = 182, y = 238, width = 162, height = 28,
+                table.insert(controls, L.Button({ id = "s2uiUiTests", x = 182, y = 334, width = 162, height = 28,
                     text = "UI Tests", tip = "Show UI Tests window" }))
             end
         end
@@ -215,10 +234,15 @@ Sims2UI.FrameworkSettings = {
             Sims2UI.SetModSetting(Sims2UI.FrameworkId, "modbar", showBar and "on" or "off")
             Sims2UI.ShowBar(showBar)
         end
+        local ticker = Sims2UI.GetChecked(window, "s2uiTicker") and true or false
+        if ticker ~= Sims2UI.GetModSetting(Sims2UI.FrameworkId, "experimentalticker", true) then
+            Sims2UI.SetModSetting(Sims2UI.FrameworkId, "experimentalticker", ticker and "true" or "false")
+        end
     end,
     handlers = {
         OnOpen = function(window)
             Sims2UI.SetChecked(window, "s2uiShowBar", Sims2UI.BarEnabled())
+            Sims2UI.SetChecked(window, "s2uiTicker", Sims2UI.GetModSetting(Sims2UI.FrameworkId, "experimentalticker", true))
         end,
         OnClick = function(window, control)
             if control == "s2uiReloadLua" then

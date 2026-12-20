@@ -23,6 +23,7 @@
     <ClCompile Include="src\crashlog.cpp" />
     <ClCompile Include="src\layouts.cpp" />
     <ClCompile Include="src\files.cpp" />
+    <ClCompile Include="src\ticker.cpp" />
     <ClCompile Include="src\images.cpp" />
     <ClCompile Include="src\paths.cpp" />
   </ItemGroup>
@@ -39,6 +40,7 @@
     <ClInclude Include="src\gamewindows.h" />
     <ClInclude Include="src\layouts.h" />
     <ClInclude Include="src\files.h" />
+    <ClInclude Include="src\ticker.h" />
     <ClInclude Include="src\images.h" />
     <ClInclude Include="src\paths.h" />
   </ItemGroup>

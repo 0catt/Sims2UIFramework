@@ -18,6 +18,7 @@
 #include "images.h"
 #include "log.h"
 #include "luaapi.h"
+#include "ticker.h"
 #include "uiwindows.h"
 #include "version.h"
 
@@ -42,6 +43,7 @@ namespace
 		RegisterControlFunctions(api);
 		RegisterFileFunctions(api);
 		RegisterImageFunctions(api);
+		RegisterTickerFunctions(api);
 		if (s_setups == 1)
 		{
 			Log("Sims2UIFramework ready");
