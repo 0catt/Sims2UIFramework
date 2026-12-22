@@ -1,7 +1,16 @@
+/*
+* Sims2UIFramework - hook.cpp
+*
+* Hooks the function where the game sets up its own lua functions so that I can add mine
+*
+*
+* Copyright (c) 2026 0Catt
+* Licensed under the MIT License. See LICENSE for details.
+*/
+
 #include "gamewindows.h"
 #include "game.h"
 #include "log.h"
-
 #include <windows.h>
 #include <unordered_map>
 

@@ -246,6 +246,37 @@ function Sims2UI.SetText(window, control, text)
     return S2UI_SetText(window, Sims2UI.IdArgument(control), tostring(text))
 end
 
+function Sims2UI.SetTip(window, control, text)
+    if not S2UI_SetTip then
+        return false
+    end
+    return S2UI_SetTip(window, Sims2UI.IdArgument(control), tostring(text or ""))
+end
+
+function Sims2UI.SetArea(window, control, left, top, width, height)
+    if not S2UI_SetControlArea then
+        return false
+    end
+    local member = Sims2UI.StackMember(window, control)
+    if member and member.control then
+        return Sims2UI.SetStackControlArea(window, member, left, top, left + width, top + height)
+    end
+    return S2UI_SetControlArea(window, Sims2UI.IdArgument(control), left, top, left + width, top + height)
+end
+
+function Sims2UI.StackMember(window, control)
+    local members = Sims2UI.windowStacks[window]
+    return members and members[Sims2UI.ControlId(control)]
+end
+
+function Sims2UI.SetStackHeight(window, control, height)
+    local member = Sims2UI.StackMember(window, control)
+    if not member or not S2UI_SetControlArea then
+        return false
+    end
+    return Sims2UI.SetStackItemHeight(window, member, height)
+end
+
 function Sims2UI.SetVisible(window, control, visible)
     local members = Sims2UI.windowStacks[window]
     local member = members and members[Sims2UI.ControlId(control)]

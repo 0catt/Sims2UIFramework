@@ -59,6 +59,7 @@ namespace Game
     void Release(void* object);
 
     bool SetChildText(void* window, uint32_t childId, const char* text);
+    bool SetChildTip(void* window, uint32_t childId, const char* text);
     bool SetChildVisible(void* window, uint32_t childId, bool visible);
     bool SetChildArea(void* window, uint32_t childId, const int32_t area[4]);
 

@@ -1,7 +1,16 @@
+/*
+* Sims2UIFramework - gameui.cpp
+*
+* Calls the game's own UI functions to create & open dialogs, find controls inside windows and change their properties.
+* Windows can be placed behind or on top of each other.
+*
+* Copyright (c) 2026 0Catt
+* Licensed under the MIT License. See LICENSE for details.
+*/
+
 #include "game.h"
 #include "gamedata.h"
 #include "log.h"
-
 #include <cstring>
 
 namespace Game
@@ -141,6 +150,33 @@ namespace Game
         }
         Release(textControl);
         return caption != nullptr;
+    }
+
+
+    //adds the ability for lua to add tooltips for Button & Tip controls on run time, without needing to rebuild its existing window.
+    bool SetChildTip(void* window, uint32_t childId, const char* text)
+    {
+        void* button = GetChild(window, childId, GameData::Button::Interface);
+        if (!button)
+        {
+            Log("Button %08X not found", childId);
+            return false;
+        }
+        if (!SlotIs(button, GameData::Button::SetTipText.slot, GameData::Button::SetTipText.rva))
+        {
+            Log("Control %08X is not a plain button", childId);
+            Release(button);
+            return false;
+        }
+
+        void* tip = MakeString(text);
+        if (tip)
+        {
+            CallVirtual<bool>(button, GameData::Button::SetTipText.slot, tip);
+            ReleaseString(tip);
+        }
+        Release(button);
+        return tip != nullptr;
     }
 
     bool SetChildVisible(void* window, uint32_t childId, bool visible)

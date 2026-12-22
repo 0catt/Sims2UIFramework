@@ -685,6 +685,20 @@ namespace
 		return 1;
 	}
 
+	int __cdecl LuaSetTip(void* state)
+	{
+		Lua lua = Lua::FromState(state);
+		if (!lua.Valid())
+			return 0;
+		uint32_t control = 0;
+		void* window = WindowArgument(lua, 1, 2, control);
+		const char* text = lua.Type(3) == LuaType::Nil ? "" : lua.ToString(3);
+		if (!window || !text)
+			return ReturnError(lua, "S2UI_SetTip needs a window, a control id and a text");
+		lua.PushBoolean(Game::SetChildTip(window, control, text));
+		return 1;
+	}
+
 	int __cdecl LuaSetVisible(void* state)
 	{
 		Lua lua = Lua::FromState(state);
@@ -754,6 +768,7 @@ void RegisterWindowFunctions(const Lua& lua)
 	lua.Register(&LuaSetControlArea, "S2UI_SetControlArea");
 	lua.Register(&LuaScrollArea, "S2UI_ScrollArea");
 	lua.Register(&LuaSetText, "S2UI_SetText");
+	lua.Register(&LuaSetTip, "S2UI_SetTip");
 	lua.Register(&LuaSetVisible, "S2UI_SetVisible");
 }
 

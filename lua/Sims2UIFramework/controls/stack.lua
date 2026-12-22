@@ -82,7 +82,7 @@ function Sims2UI.StackState(window, stack)
     end
     local state = states[stack]
     if not state then
-        state = { controls = {}, groups = {}, tops = {} }
+        state = { controls = {}, groups = {}, tops = {}, areas = {}, heights = {} }
         for index = 1, table.getn(stack.items) do
             local item = stack.items[index]
             state.groups[item] = item.visible
@@ -108,6 +108,16 @@ function Sims2UI.StackItemVisible(state, item)
     return false
 end
 
+function Sims2UI.StackItemHeight(state, item)
+    return state.heights[item] or item.height
+end
+
+function Sims2UI.PlaceStackControl(window, stack, state, entry, top)
+    local area = state.areas[entry.id] or { entry.left, entry.top, entry.right, entry.bottom }
+    return S2UI_SetControlArea(window, Sims2UI.IdArgument(entry.id), stack.x + area[1], top + area[2],
+        stack.x + area[3], top + area[4])
+end
+
 function Sims2UI.ReflowStack(window, stack, state)
     local top = stack.y
     for index = 1, table.getn(stack.items) do
@@ -116,12 +126,10 @@ function Sims2UI.ReflowStack(window, stack, state)
             if state.tops[item] ~= top then
                 state.tops[item] = top
                 for control = 1, table.getn(item.controls) do
-                    local entry = item.controls[control]
-                    S2UI_SetControlArea(window, Sims2UI.IdArgument(entry.id), stack.x + entry.left, top + entry.top,
-                        stack.x + entry.right, top + entry.bottom)
+                    Sims2UI.PlaceStackControl(window, stack, state, item.controls[control], top)
                 end
             end
-            top = top + item.height + stack.gap
+            top = top + Sims2UI.StackItemHeight(state, item) + stack.gap
         end
     end
 end
@@ -145,4 +153,27 @@ function Sims2UI.SetStackVisible(window, member, visible)
         Sims2UI.ReflowStack(window, member.stack, state)
     end
     return result
+end
+
+function Sims2UI.SetStackControlArea(window, member, left, top, right, bottom)
+    local state = Sims2UI.StackState(window, member.stack)
+    local entry = member.control
+    local area = state.areas[entry.id] or { entry.left, entry.top, entry.right, entry.bottom }
+    if area[1] == left and area[2] == top and area[3] == right and area[4] == bottom then
+        return true
+    end
+    state.areas[entry.id] = { left, top, right, bottom }
+    return Sims2UI.PlaceStackControl(window, member.stack, state, entry, state.tops[member.item])
+end
+
+function Sims2UI.SetStackItemHeight(window, member, height)
+    local state = Sims2UI.StackState(window, member.stack)
+    if Sims2UI.StackItemHeight(state, member.item) == height then
+        return true
+    end
+    state.heights[member.item] = height
+    if Sims2UI.StackItemVisible(state, member.item) then
+        Sims2UI.ReflowStack(window, member.stack, state)
+    end
+    return true
 end

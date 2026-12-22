@@ -211,7 +211,8 @@ namespace GameData
         constexpr Rva Vtable = { 0x0E53E14, 0x0E0BEA0, 0x102B624 };
         constexpr Method IsChecked = { 0x20 / 4, { 0x0936036, 0x02F93AB, 0x0AD1866 } };
         constexpr Method SetChecked = { 0x24 / 4, { 0x093620F, 0x02FAB8A, 0x0AD1A3F } };
-        constexpr Method Methods[] = { IsChecked, SetChecked };
+        constexpr Method SetTipText = { 0x8C / 4, { 0x09365F2, 0x02F912A, 0x0AD1E22 } };
+        constexpr Method Methods[] = { IsChecked, SetChecked, SetTipText };
     }
 
     namespace List
