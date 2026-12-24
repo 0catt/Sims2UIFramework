@@ -54,7 +54,7 @@ Download `Sims2UIFramework-Tools` from the release and run `ExportGameImages.exe
 - Please refer to [AI Policy](ai-policy.md)
 
 ## Contribution & Reporting
-Please open any bug reports or contact me directly if you find any issues with the mod. Paste screenshots and logs when possible. Thanks
+Please open any bug reports or contact me directly on my [Discord](https://discord.gg/ecRWYuKWYB) if you find any issues with the mod. Paste screenshots and logs when possible. Thanks
 
 ## License
 
