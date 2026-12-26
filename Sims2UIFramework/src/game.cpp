@@ -247,6 +247,11 @@ namespace Game
 		return s_base + Pick(rva);
 	}
 
+	bool CheckSignature(const GameData::Signature& signature)
+	{
+		return MatchSignature(signature, false);
+	}
+
 	bool SlotIs(void* object, int slot, const GameData::Rva& rva)
 	{
 		void* const* vtable = *reinterpret_cast<void* const**>(object);

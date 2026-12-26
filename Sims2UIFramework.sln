@@ -11,16 +11,20 @@ Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x86 = Debug|x86
 		Release|x86 = Release|x86
+		ReleaseRPC|x86 = ReleaseRPC|x86
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
 		{8C06C1D6-3A3E-4AD0-B832-DCC2D1FB4F8D}.Debug|x86.ActiveCfg = Debug|Win32
 		{8C06C1D6-3A3E-4AD0-B832-DCC2D1FB4F8D}.Debug|x86.Build.0 = Debug|Win32
 		{8C06C1D6-3A3E-4AD0-B832-DCC2D1FB4F8D}.Release|x86.ActiveCfg = Release|Win32
 		{8C06C1D6-3A3E-4AD0-B832-DCC2D1FB4F8D}.Release|x86.Build.0 = Release|Win32
+		{8C06C1D6-3A3E-4AD0-B832-DCC2D1FB4F8D}.ReleaseRPC|x86.ActiveCfg = ReleaseRPC|Win32
+		{8C06C1D6-3A3E-4AD0-B832-DCC2D1FB4F8D}.ReleaseRPC|x86.Build.0 = ReleaseRPC|Win32
 		{48FC7028-BF35-4DA3-99D0-2FCD9EF6D490}.Debug|x86.ActiveCfg = Debug|Win32
 		{48FC7028-BF35-4DA3-99D0-2FCD9EF6D490}.Debug|x86.Build.0 = Debug|Win32
 		{48FC7028-BF35-4DA3-99D0-2FCD9EF6D490}.Release|x86.ActiveCfg = Release|Win32
 		{48FC7028-BF35-4DA3-99D0-2FCD9EF6D490}.Release|x86.Build.0 = Release|Win32
+		{48FC7028-BF35-4DA3-99D0-2FCD9EF6D490}.ReleaseRPC|x86.ActiveCfg = Release|Win32
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

@@ -99,6 +99,23 @@ namespace GameData
                 "RegisterSimulatorLua", 0x0511470, "56 8B 74 24 08 32 C0 85 F6 0F 84 10 05 00 00 8B 06 57 8B CE FF 50 10 8B"
             };
 
+            namespace Standalone
+            {
+                constexpr Signature LuaLoad = {
+                    "LuaLoad", 0x0CCF450, "8B 44 24 10 83 EC 14 85 C0 75 05 B8 ?? ?? ?? ?? 8B 4C 24 1C 50 8B 44 24 24 50 51 8D 54 24 0C 52"
+                };
+                constexpr Signature LuaPushLString = {
+                    "LuaPushLString", 0x0CCEDD0, "56 8B 74 24 08 8B 46 10 8B 48 24 3B 48 20 57 72 09 56 E8 19 AD 00 00 83 C4 04"
+                };
+                constexpr Signature GetGameState = {
+                    "GetGameState", 0x0399B65, "A1 ?? ?? ?? ?? 85 C0 75 11 E8 9A FE FF FF 8B 10 8B C8 FF 52 5C"
+                };
+                constexpr Signature GetComDirectory = {
+                    "GetComDirectory", 0x001CDFD, "A1 ?? ?? ?? ?? E9 4F 88 FE FF"
+                };
+                constexpr Signature All[] = { LuaLoad, LuaPushLString, GetGameState, GetComDirectory };
+            }
+
             constexpr Signature Code[] = {
                 { "LuaPCall", 0x0CCF3E0, "8B 44 24 10 83 EC 08 85 C0 56 8B 74 24 10 75 04 33 C9 EB 1A 7E 0C 8B 4E" },
                 { "GameNew", 0x0A5BC0B, "56 8B 74 24 08 EB 10 56 E8 A5 75 00 00 85 C0 59 75 05 E8 12 00 00 00 56" },

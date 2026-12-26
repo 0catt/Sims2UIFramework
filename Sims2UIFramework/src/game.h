@@ -24,6 +24,7 @@ namespace Game
     const char* VersionName(Version version);
     uintptr_t Base();
     uintptr_t Address(const GameData::Rva& rva);
+    bool CheckSignature(const GameData::Signature& signature);
     bool SlotIs(void* object, int slot, const GameData::Rva& rva);
 
     template <typename T>

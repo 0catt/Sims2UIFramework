@@ -33,6 +33,7 @@ jobs:
         shell: pwsh
         run: |
           msbuild Sims2UIFramework/Sims2UIFramework.vcxproj -p:Configuration=Release -p:Platform=Win32 -p:PlatformToolset=v143 "-p:SolutionDir=$env:GITHUB_WORKSPACE\" -m -nologo
+          msbuild Sims2UIFramework/Sims2UIFramework.vcxproj -p:Configuration=ReleaseRPC -p:Platform=Win32 -p:PlatformToolset=v143 "-p:SolutionDir=$env:GITHUB_WORKSPACE\" -m -nologo
 
       - name: Build tools
         shell: pwsh
@@ -58,6 +59,14 @@ jobs:
           7z a "../$name.zip" TSBin Lua custom README.txt
           Pop-Location
           "ZIP=$name.zip" >> $env:GITHUB_ENV
+          $rpc = "Sims2UIFramework-RPC-experimental-v${{ steps.version.outputs.version }}"
+          Remove-Item -Recurse "$stage/TSBin"
+          New-Item -ItemType Directory -Force "$stage/TSBin/mods" | Out-Null
+          Copy-Item bin/ReleaseRPC/Sims2UIFramework.asi "$stage/TSBin/mods/"
+          Push-Location $stage
+          7z a "../$rpc.zip" TSBin Lua custom README.txt
+          Pop-Location
+          "RPC_ZIP=$rpc.zip" >> $env:GITHUB_ENV
           $tools = "Sims2UIFramework-Tools-v${{ steps.version.outputs.version }}"
           New-Item -ItemType Directory -Force "tools-stage/ExportGameImages" | Out-Null
           Copy-Item bin/ExportGameImages/Release/ExportGameImages.exe, bin/ExportGameImages/Release/ExportGameImages.exe.config "tools-stage/ExportGameImages/"
@@ -73,6 +82,11 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
+          name: ${{ env.RPC_ZIP }}
+          path: ${{ env.RPC_ZIP }}
+
+      - uses: actions/upload-artifact@v4
+        with:
           name: ${{ env.TOOLS_ZIP }}
           path: ${{ env.TOOLS_ZIP }}
 
@@ -83,4 +97,5 @@ jobs:
           draft: true
           files: |
             ${{ env.ZIP }}
+            ${{ env.RPC_ZIP }}
             ${{ env.TOOLS_ZIP }}

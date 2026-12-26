@@ -133,6 +133,13 @@ namespace
 	}
 }
 
+std::string LuaFilesIn(const std::string& folder)
+{
+	std::string out;
+	ListLuaFiles(folder, 0, out);
+	return out;
+}
+
 void RegisterFileFunctions(const Lua& lua)
 {
 	lua.Register(&LuaListLuaFiles, "S2UI_ListLuaFiles");
