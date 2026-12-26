@@ -68,6 +68,7 @@ The Sims 2 and its game files belong to Electronic Arts and are not covered by t
 
 - **TS2 Extender** (https://github.com/LazyDuchess/TS2-Extender) by the Amazing LazyDuchess ♥. Sims2UIFramework requires it: it loads the framework and runs the Lua scripts.
 - **Lua 5.0**, Copyright © 1994–2006 Lua.org, PUC-Rio, released under the MIT license. The game uses Lua for its scripting, and Sims2UIFramework works through the game's own copy. Lua is not included in this project.
+- **lua-xmlparser** (https://github.com/jonathanpoelen/lua-xmlparser) by Jonathan Poelen, Copyright (c) 2016 Jonathan Poelen, released under the MIT license. Sims2UIFramework includes a copy changed to run on the game's Lua 5.0, used to read the language files. Its license notice is kept at the top of `xmlparser.lua`.
 - **The Sims 2** is a trademark of Electronic Arts Inc. Windows use the game's own layouts, fonts and images, loaded from the game's files. No game files are included in this project.
 
 Sims2UIFramework is a fan-made mod and is not affiliated with or endorsed by Electronic Arts or Maxis.

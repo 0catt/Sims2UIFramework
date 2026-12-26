@@ -221,6 +221,62 @@ function Sims2UI.Close(window)
     return S2UI_Close(window)
 end
 
+Sims2UI.AddedFrameId = tonumber("52A1FFFF", 16)
+
+function Sims2UI.AddControls(window, children)
+    if not S2UI_AddControls then
+        return nil, "this needs Sims2UIFramework 0.5.0 or newer"
+    end
+    local lines = Sims2UI.Layout.Frame({ id = Sims2UI.AddedFrameId, width = 1, height = 1, background = false,
+        children = children }, true)
+    table.insert(lines, "</CHILDREN>")
+    local text = table.concat(lines, "\r\n") .. "\r\n"
+    local stacks = Sims2UI.TakePending("layoutStacks", text, Sims2UI.FirstStackMember)
+    local added, problem = S2UI_AddControls(window, text)
+    if not added then
+        return nil, problem
+    end
+    if table.getn(stacks) > 0 then
+        local members = Sims2UI.windowStacks[window] or {}
+        for id, member in pairs(Sims2UI.StackMemberMap(stacks)) do
+            members[id] = member
+        end
+        Sims2UI.windowStacks[window] = members
+    end
+    return added
+end
+
+function Sims2UI.RemoveControl(window, control)
+    if not S2UI_RemoveControl then
+        return Sims2UI.SetVisible(window, control, false)
+    end
+    local id = Sims2UI.ControlId(control)
+    local members = Sims2UI.windowStacks[window]
+    local member = members and members[id]
+    local removed = false
+    if member and not member.control then
+        Sims2UI.SetStackVisible(window, member, false)
+        for index = 1, table.getn(member.item.controls) do
+            local entry = member.item.controls[index]
+            S2UI_RemoveControl(window, Sims2UI.IdArgument(entry.id))
+            members[entry.id] = nil
+        end
+        removed = true
+    else
+        if member then
+            Sims2UI.SetStackVisible(window, member, false)
+        end
+        removed = S2UI_RemoveControl(window, Sims2UI.IdArgument(id))
+    end
+    if members then
+        members[id] = nil
+    end
+    if type(control) == "string" and Sims2UI.idsByName[control] == id then
+        Sims2UI.idsByName[control] = nil
+    end
+    return removed
+end
+
 function Sims2UI.ScreenSize()
     if not S2UI_ScreenSize then
         return nil, nil
@@ -359,6 +415,26 @@ end
 
 function Sims2UI.OpenFile(path, mode)
     return io.open(Sims2UI.FilePath(path), mode) or io.open(path, mode)
+end
+
+local function GameText(value)
+    if type(value) == "string" and value ~= "" then
+        return value
+    end
+    return nil
+end
+
+function Sims2UI.GetString(group, list, line)
+    local ok, value = pcall(GetString, list, line + 1, group)
+    return ok and GameText(value) or nil
+end
+
+function Sims2UI.GetObjectString(guid, list, line)
+    if not pcall(GetCatalogName, guid) then
+        return nil
+    end
+    local ok, value = pcall(GetStringBySelector, list, line + 1, guid)
+    return ok and GameText(value) or nil
 end
 
 function Sims2UI.ReadTextFile(path)

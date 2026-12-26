@@ -314,6 +314,9 @@ function Sims2UI.FrameworkTick()
     end
     Sims2UI.lookupCache = {}
     local ok, problem = pcall(function()
+        if S2UI_FlushRemoved then
+            S2UI_FlushRemoved()
+        end
         if Sims2UI.BarTick then
             Sims2UI.BarTick()
         end

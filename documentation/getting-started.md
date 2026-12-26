@@ -136,6 +136,10 @@ While the window is open you can change it, and the change shows right away:
 Sims2UI.SetText(window, "status", "Hello from Lua!")
 ```
 
+To add or remove controls while the window is open, see [Adding and removing controls](adding-controls.md).
+
+To show text from the game, such as an object's string lists, see [Game text](game-text.md).
+
 ### Checking for the framework
 
 The cheat checks that Sims2UIFramework is installed before opening the window, so players without it get a clear message instead of an error.

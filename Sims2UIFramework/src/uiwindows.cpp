@@ -25,6 +25,7 @@ namespace
 	};
 
 	constexpr long kScaleSampleDistance = 40;
+	constexpr uint32_t kAddedFrame = 0x52A1FFFF;
 
 	struct ScrollArea
 	{
@@ -33,9 +34,18 @@ namespace
 		int step = 1;
 	};
 
+	struct AddedDialog
+	{
+		void* dialog = nullptr;
+		std::vector<uint32_t> controls;
+	};
+
 	struct Window
 	{
 		std::vector<ScrollArea> scrollAreas;
+		std::vector<AddedDialog> addedDialogs;
+		std::vector<uint32_t> removedControls;
+		std::vector<uint32_t> pendingRemoval;
 		int32_t mouseX = 0;
 		int32_t mouseY = 0;
 		POINT mouseCursor = {};
@@ -72,6 +82,11 @@ namespace
 		{
 			if (window->dialog == dialog)
 				return window;
+			for (const AddedDialog& added : window->addedDialogs)
+			{
+				if (added.dialog == dialog)
+					return window;
+			}
 		}
 		return nullptr;
 	}
@@ -154,12 +169,20 @@ namespace
 			Game::CallVirtual<uint32_t>(dialog, GameData::Interface::ReleaseSlot);
 	}
 
+	void ReleaseAddedDialogs(Window& window)
+	{
+		for (const AddedDialog& added : window.addedDialogs)
+			ReleaseDialog(added.dialog, Game::DialogWindow(added.dialog));
+		window.addedDialogs.clear();
+	}
+
 	void DestroyClosedPanels()
 	{
 		for (Window* window : s_closedPanels)
 		{
 			Game::RemoveFromParent(window->window);
 			ReleaseDialog(window->dialog, window->window);
+			ReleaseAddedDialogs(*window);
 			delete window;
 		}
 		s_closedPanels.clear();
@@ -398,6 +421,53 @@ namespace
 		return dialog;
 	}
 
+	void CollectChild(void* child, void* context)
+	{
+		Game::AddRef(child);
+		static_cast<std::vector<void*>*>(context)->push_back(child);
+	}
+
+	int AddControls(Window& window, uint32_t layout)
+	{
+		void* dialog = LoadDialog(layout);
+		if (!dialog)
+			return -1;
+		window.addedDialogs.push_back({ dialog, {} });
+		std::vector<uint32_t>& owned = window.addedDialogs.back().controls;
+		std::vector<void*> children;
+		Game::ForEachChild(Game::DialogWindow(dialog), &CollectChild, &children);
+		const bool framed = children.size() == 1 && Game::WindowId(children[0]) == kAddedFrame;
+		if (framed)
+		{
+			void* frame = children[0];
+			children.clear();
+			Game::ForEachChild(frame, &CollectChild, &children);
+			Game::Release(frame);
+		}
+		int added = 0;
+		for (auto it = children.rbegin(); it != children.rend(); ++it)
+		{
+			void* child = *it;
+			const uint32_t id = Game::WindowId(child);
+			if (std::find(window.removedControls.begin(), window.removedControls.end(), id) != window.removedControls.end())
+			{
+				Log("Window %d: control %08X was removed before, calls may reach the old one", window.number, id);
+				std::erase(window.removedControls, id);
+			}
+			Game::RemoveFromParent(child);
+			if (Game::AddChildWindow(window.window, child))
+			{
+				++added;
+				owned.push_back(id);
+			}
+			else
+				Log("Window %d: could not add control %08X", window.number, id);
+			Game::Release(child);
+		}
+		Log("Window %d: added %d controls%s", window.number, added, framed ? " from the frame" : "");
+		return added;
+	}
+
 	int OpenPanel(const Lua& lua, uint32_t layout, int handler)
 	{
 		DestroyClosedPanels();
@@ -477,8 +547,9 @@ namespace
 		std::erase(s_windows, window);
 		if (s_hoverWindow == window)
 			s_hoverWindow = nullptr;
-		delete window;
 		ReleaseDialog(dialog, shownWindow);
+		ReleaseAddedDialogs(*window);
+		delete window;
 		return true;
 	}
 
@@ -726,6 +797,98 @@ namespace
 		return 1;
 	}
 
+	int __cdecl LuaAddControls(void* state)
+	{
+		Lua lua = Lua::FromState(state);
+		if (!lua.Valid())
+			return 0;
+		Window* window = FindByNumber(lua.ToInteger(1));
+		const char* text = lua.Type(2) == LuaType::String ? lua.ToString(2) : nullptr;
+		if (!IsOpen(window) || !text)
+			return ReturnError(lua, "S2UI_AddControls needs an open window and layout text");
+
+		uint32_t layout = AddTextLayout(text);
+		if (!layout)
+			return ReturnError(lua, "the layout text could not be prepared");
+		int added = AddControls(*window, layout);
+		RemoveTextLayout(layout);
+		if (added < 0)
+			return ReturnError(lua, "the game could not build the controls");
+		lua.PushNumber(added);
+		return 1;
+	}
+
+	int __cdecl LuaRemoveControl(void* state)
+	{
+		Lua lua = Lua::FromState(state);
+		if (!lua.Valid())
+			return 0;
+		Window* window = FindByNumber(lua.ToInteger(1));
+		uint32_t control = 0;
+		if (!IsOpen(window) || !lua.ToUnsigned(2, control))
+			return ReturnError(lua, "S2UI_RemoveControl needs an open window and a control id");
+		if (std::find(window->removedControls.begin(), window->removedControls.end(), control) != window->removedControls.end())
+		{
+			lua.PushBoolean(false);
+			return 1;
+		}
+		bool hidden = Game::SetChildVisible(window->window, control, false);
+		if (hidden)
+		{
+			window->removedControls.push_back(control);
+			window->pendingRemoval.push_back(control);
+		}
+		lua.PushBoolean(hidden);
+		return 1;
+	}
+
+	void FreeRemoved(Window& window)
+	{
+		int removed = 0;
+		for (uint32_t control : window.pendingRemoval)
+		{
+			void* child = Game::GetChild(window.window, control, GameData::Window::Interface);
+			if (!child)
+				continue;
+			Game::RemoveFromParent(child);
+			Game::Release(child);
+			std::erase(window.removedControls, control);
+			for (AddedDialog& added : window.addedDialogs)
+				std::erase(added.controls, control);
+			++removed;
+		}
+		window.pendingRemoval.clear();
+
+		int released = 0;
+		for (auto it = window.addedDialogs.begin(); it != window.addedDialogs.end();)
+		{
+			if (it->controls.empty())
+			{
+				ReleaseDialog(it->dialog, Game::DialogWindow(it->dialog));
+				it = window.addedDialogs.erase(it);
+				++released;
+			}
+			else
+				++it;
+		}
+		Log("Window %d: removed %d controls, freed %d added dialogs", window.number, removed, released);
+	}
+
+	int __cdecl LuaFlushRemoved(void* state)
+	{
+		Lua lua = Lua::FromState(state);
+		if (!lua.Valid())
+			return 0;
+		if ((GetAsyncKeyState(VK_LBUTTON) | GetAsyncKeyState(VK_RBUTTON) | GetAsyncKeyState(VK_MBUTTON)) & 0x8000)
+			return 0;
+		for (Window* window : s_windows)
+		{
+			if (!window->closeRequested && !window->pendingRemoval.empty())
+				FreeRemoved(*window);
+		}
+		return 0;
+	}
+
 	int __cdecl LuaVersion(void* state)
 	{
 		Lua lua = Lua::FromState(state);
@@ -770,12 +933,17 @@ void RegisterWindowFunctions(const Lua& lua)
 	lua.Register(&LuaSetText, "S2UI_SetText");
 	lua.Register(&LuaSetTip, "S2UI_SetTip");
 	lua.Register(&LuaSetVisible, "S2UI_SetVisible");
+	lua.Register(&LuaAddControls, "S2UI_AddControls");
+	lua.Register(&LuaRemoveControl, "S2UI_RemoveControl");
+	lua.Register(&LuaFlushRemoved, "S2UI_FlushRemoved");
 }
 
 void* WindowArgument(const Lua& lua, int windowIndex, int controlIndex, uint32_t& controlId)
 {
 	Window* window = FindByNumber(lua.ToInteger(windowIndex));
 	if (!window || !lua.ToUnsigned(controlIndex, controlId))
+		return nullptr;
+	if (std::find(window->removedControls.begin(), window->removedControls.end(), controlId) != window->removedControls.end())
 		return nullptr;
 	return window->window;
 }
