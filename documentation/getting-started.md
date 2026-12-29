@@ -100,7 +100,7 @@ Each control has its own page with its options and a small example:
 | Stack | `L.Stack` | [Stack](controls/stack.md) |
 | Group | `L.Group` | [Group](controls/group.md) |
 
-To show a message without a window, see [Notifications](notifications.md). To ask a yes/no question, see [Confirm](confirm.md).
+To show a message without a window, see [Notifications](notifications.md). To show a lot's thumbnail, see [Lot Thumbnails](lot-thumbnails.md). To ask a yes/no question, see [Confirm](confirm.md).
 
 To add an icon to the bar above the Wants panel, see [Mod bar](mod-bar.md). To add your own tab to the settings window, see [Settings](settings.md).
 
