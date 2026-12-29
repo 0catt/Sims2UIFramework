@@ -15,7 +15,7 @@ local image = Sims2UI.LotImage(lot, 150)
 L.Image({ id = "lot", x = 20, y = 60, width = 150, height = 150, image = image, edge = false })
 ```
 
-The game saves several thumbnails of each lot: one with the roof and one per floor. This uses the one with the roof, or the top floor when the lot has none.
+The game saves several thumbnails of each lot: one with the roof and one per floor. This uses the one with the roof.
 
 It works for every lot of the loaded neighborhood, including its downtown, shopping, vacation and university lots. A lot that was never saved with a thumbnail gives back `nil`.
 
@@ -24,12 +24,11 @@ It works for every lot of the loaded neighborhood, including its downtown, shopp
 To load any image out of a `.package` file:
 
 ```lua
-local image, problem = S2UI_LoadPackageImage(path, type, instance, mask, size)
+local image, problem = S2UI_LoadPackageImage(path, type, instance, size)
 ```
 
 - `path` is the full path of the `.package` file.
 - `type` and `instance` are the resource's numbers.
-- `mask` is optional. When given, only the bits it keeps have to match, and the highest matching instance is used.
 - `size` is optional and works the same as for lot thumbnails.
 
 ## Limits

@@ -183,7 +183,7 @@ namespace
 	}
 
 	//finds the jpeg image as bytes inside the package file.
-	bool ReadPackageImage(const std::string& path, uint32_t type, uint32_t instance, uint32_t mask, std::vector<uint8_t>& data)
+	bool ReadPackageImage(const std::string& path, uint32_t type, uint32_t instance, std::vector<uint8_t>& data)
 	{
 		FILE* file = _wfsopen(WidePath(path).c_str(), L"rb", _SH_DENYNO);
 		if (!file)
@@ -202,27 +202,14 @@ namespace
 		std::vector<uint8_t> index;
 		ok = ok && (entrySize == 20 || entrySize == 24) && indexSize <= kMaxImageBytes &&
 			ReadAt(file, indexOffset, indexSize, index);
-		bool matched = false;
-		uint32_t best = 0;
-		size_t bestAt = 0;
-		for (uint32_t i = 0; ok && i < count; ++i)
+		bool found = false;
+		for (uint32_t i = 0; ok && i < count && !found; ++i)
 		{
 			size_t at = i * entrySize;
-			uint32_t entryInstance = Read32(index, at + 8);
-			if (Read32(index, at) != type || (entryInstance & mask) != instance)
+			if (Read32(index, at) != type || Read32(index, at + 8) != instance)
 				continue;
-			if (!matched || entryInstance > best)
-			{
-				matched = true;
-				best = entryInstance;
-				bestAt = at;
-			}
-		}
-		bool found = false;
-		if (matched)
-		{
-			uint32_t offset = Read32(index, bestAt + entrySize - 8);
-			uint32_t size = Read32(index, bestAt + entrySize - 4);
+			uint32_t offset = Read32(index, at + entrySize - 8);
+			uint32_t size = Read32(index, at + entrySize - 4);
 			found = size > 0 && size <= kMaxImageBytes && ReadAt(file, offset, size, data);
 		}
 		std::fclose(file);
@@ -560,23 +547,19 @@ namespace
 		uint32_t instance = 0;
 		if (!lua.ToUnsigned(2, type) || !lua.ToUnsigned(3, instance))
 			return ReturnError(lua, "S2UI_LoadPackageImage needs a resource type and instance");
-		uint32_t mask = 0xFFFFFFFF;
-		if (lua.Type(4) != LuaType::None && lua.Type(4) != LuaType::Nil && !lua.ToUnsigned(4, mask))
-			return ReturnError(lua, "S2UI_LoadPackageImage instance mask must be a number");
-		instance &= mask;
 		uint32_t size = 0;
-		if (lua.Type(5) != LuaType::None && lua.Type(5) != LuaType::Nil && (!lua.ToUnsigned(5, size) || size > 1024))
+		if (lua.Type(4) != LuaType::None && lua.Type(4) != LuaType::Nil && (!lua.ToUnsigned(4, size) || size > 1024))
 			return ReturnError(lua, "S2UI_LoadPackageImage size must be a number up to 1024");
 
 		char id[48];
-		std::snprintf(id, sizeof(id), "|%08x|%08x|%08x|%u", type, instance, mask, size);
+		std::snprintf(id, sizeof(id), "|%08x|%08x|%u", type, instance, size);
 		std::string normalized = Normalize(path) + id;
 		uint64_t stamp = FileStamp(path);
 		auto known = s_images.find(normalized);
 		if (known == s_images.end() || known->second.stamp != stamp)
 		{
 			Entry entry;
-			if (!ReadPackageImage(path, type, instance, mask, entry.data))
+			if (!ReadPackageImage(path, type, instance, entry.data))
 				return ReturnError(lua, "the image is not in that package");
 			if (size)
 			{

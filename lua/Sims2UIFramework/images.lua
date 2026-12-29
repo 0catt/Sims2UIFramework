@@ -53,30 +53,25 @@ function Sims2UI.Image(path)
 end
 
 Sims2UI.LotThumbnailType = 2238569388
-Sims2UI.LotThumbnailTries = {
-    { 902430722, 4294967295 },
-    { 2, 4294967295 },
-    { 902430720, 4294901760 },
-    { 0, 4294901760 },
-}
-Sims2UI.lotThumbnailTry = {}
+Sims2UI.LotThumbnailInstances = { 902430722, 2 }
+Sims2UI.lotThumbnailInstance = {}
 
 function Sims2UI.LotPackageImage(path, size)
-    local tries = Sims2UI.LotThumbnailTries
-    local known = Sims2UI.lotThumbnailTry[path]
+    local instances = Sims2UI.LotThumbnailInstances
+    local known = Sims2UI.lotThumbnailInstance[path]
     if known then
-        local key = S2UI_LoadPackageImage(path, Sims2UI.LotThumbnailType, tries[known][1], tries[known][2], size)
+        local key = S2UI_LoadPackageImage(path, Sims2UI.LotThumbnailType, instances[known], size)
         if key then
             return key
         end
     end
     local problem = nil
-    for index = 1, table.getn(tries) do
+    for index = 1, table.getn(instances) do
         if index ~= known then
             local key
-            key, problem = S2UI_LoadPackageImage(path, Sims2UI.LotThumbnailType, tries[index][1], tries[index][2], size)
+            key, problem = S2UI_LoadPackageImage(path, Sims2UI.LotThumbnailType, instances[index], size)
             if key then
-                Sims2UI.lotThumbnailTry[path] = index
+                Sims2UI.lotThumbnailInstance[path] = index
                 return key
             end
         end
