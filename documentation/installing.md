@@ -7,7 +7,7 @@
 
 ## Steps
 
-1. Install TS2 Extender first, if you haven't already. Make sure you have the correct version installed for TS2 Extender, RPC is not supported!!!
+1. Install TS2 Extender first, if you haven't already. Make sure you have the correct version installed for TS2 Extender, for RPC check below
 2. Copy `Sims2UIFramework.asi` into the game's `TSBin` folder:
 
    LC
