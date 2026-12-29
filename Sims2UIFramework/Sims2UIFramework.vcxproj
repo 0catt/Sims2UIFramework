@@ -25,6 +25,7 @@
     <ClCompile Include="src\files.cpp" />
     <ClCompile Include="src\images.cpp" />
     <ClCompile Include="src\paths.cpp" />
+    <ClCompile Include="src\stbimage.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\log.h" />

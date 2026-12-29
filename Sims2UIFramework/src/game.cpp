@@ -1,9 +1,18 @@
+/*
+* Sims2UIFramework - game.cpp
+*
+* Finds out which version of the game and gets the addresses for gamedata.h into pointers.
+*
+*
+* Copyright (c) 2026 0Catt
+* Licensed under the MIT License. See LICENSE for details.
+*/
+
+
 #include "game.h"
 #include "gamedata.h"
 #include "log.h"
-
 #include <windows.h>
-
 #include <cstdlib>
 #include <cstring>
 #include <iterator>
@@ -16,9 +25,11 @@ namespace
 	constexpr wchar_t kUltimateVersion[] = L"1.17.0.66";
 
 	uintptr_t s_base = reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
-	uintptr_t s_pointerBase = s_base;
+	uintptr_t s_pointerBase = s_base; //only for unit testing/address space checking, pointers inside the file still asume the exe's preffered base.
 	Game::Version s_version = Game::Version::Unknown;
 
+
+	//Parses the hex,turns "??" from them into -1 aka any byte. Returns false on typo so a bad signature doesn't match anything.
 	bool ParsePattern(const char* text, std::vector<int>& pattern)
 	{
 		pattern.clear();
@@ -47,6 +58,7 @@ namespace
 		return true;
 	}
 
+	//Matches the bytes against the game's own, at s_base + rva (because ofc Legacy uses ASLR) returns false if it doesn't match.
 	bool MatchSignature(const GameData::Signature& signature, bool quiet)
 	{
 		std::vector<int> pattern;
@@ -121,6 +133,7 @@ namespace
 
 namespace Game
 {
+	//finds the version resource of the executable
 	Version VersionOf(const wchar_t* path)
 	{
 		DWORD handle = 0;
@@ -189,11 +202,13 @@ namespace Game
 		return true;
 	}
 
+
 	bool CodeReady()
 	{
 		return MatchSignature(HookSignature(), true);
 	}
 
+	//Full check on hook method, the game's signature, and vtable slots
 	bool Init()
 	{
 		if (!MatchSignature(HookSignature(), false))
@@ -211,6 +226,7 @@ namespace Game
 		return true;
 	}
 
+	//for unit testing/address space checking
 	void UseImage(uintptr_t base, uintptr_t pointerBase, Version version)
 	{
 		s_base = base;

@@ -52,6 +52,40 @@ function Sims2UI.Image(path)
     return images and images[path]
 end
 
+Sims2UI.LotThumbnailType = 2238569388
+Sims2UI.LotThumbnailInstances = { 902430720, 0 }
+Sims2UI.LotThumbnailMask = 4294901760
+
+function Sims2UI.LotPackageImage(path, size)
+    local key, problem = nil, nil
+    for index = 1, table.getn(Sims2UI.LotThumbnailInstances) do
+        key, problem = S2UI_LoadPackageImage(path, Sims2UI.LotThumbnailType, Sims2UI.LotThumbnailInstances[index],
+            Sims2UI.LotThumbnailMask, size)
+        if key then
+            return key
+        end
+    end
+    return nil, problem
+end
+
+function Sims2UI.LotImage(lot, size)
+    if not S2UI_LotFileName or not S2UI_LoadPackageImage then
+        return nil, "this version of Sims2UIFramework cannot load lot images"
+    end
+    local name, problem = S2UI_LotFileName(lot)
+    if not name then
+        return nil, problem
+    end
+    local _, _, prefix = string.find(name, "^([^_]+)_")
+    local folder = string.gsub(GetUserDirectory(), "\\", "/") .. "/Neighborhoods/" .. (prefix or name) .. "/Lots/"
+    local key = nil
+    key, problem = Sims2UI.LotPackageImage(folder .. name .. ".package", size)
+    if not key and prefix then
+        key, problem = Sims2UI.LotPackageImage(folder .. prefix .. "_Lot" .. lot .. ".package", size)
+    end
+    return key, problem
+end
+
 function Sims2UI.ReadUInt32(text, first)
     local value = 0
     for index = first, first + 3 do

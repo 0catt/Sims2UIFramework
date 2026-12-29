@@ -94,6 +94,13 @@ namespace Game
             CallVirtual<uint32_t>(text, GameData::String::Release.slot);
     }
 
+    const char* StringText(void* text)
+    {
+        if (!text)
+            return nullptr;
+        return CallVirtual<const char*>(text, GameData::String::ToChar.slot);
+    }
+
     void* GetChild(void* window, uint32_t childId, uint32_t interfaceId)
     {
         if (!window)
