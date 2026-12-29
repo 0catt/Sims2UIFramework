@@ -32,7 +32,7 @@ count = 3
 ## Requirements
 
 - The Sims 2 Legacy Collection / Ultimate Collection
-- TS2 Extender
+- TS2 Extender or **NEW** RPC (version is still experimental, if you have issues you can report it on my discord or open a issue)
 
 ## Documentation
 I'll improve the documentation as the mod expands.

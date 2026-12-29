@@ -3,7 +3,7 @@
 ## Requirements
 
 - The Sims 2 Legacy Collection & Ultimate Collection
-- TS2 Extender by LazyDuchess
+- TS2 Extender OR RPC (for RPC read below) by LazyDuchess
 
 ## Steps
 
@@ -61,6 +61,11 @@ uitest
 
 A test window should open. You can delete `uitest.lua` afterwards.
 
+## RPC
+There is a new experimental framework version for RPC users, keep in mind like the name says, that you could have bugs, if you do please report them on my [Discord](https://discord.gg/XtcNZgvMMG)
+Install process is similar to what is explained above, with the difference is that the `.asi` has to be placed inside `TSBin\mods`.
+If the Lua folder inside `Documents\EA Games\The Sims 2 Legacy\Lua` doesn't exist, create it and place the contents of `Sims2UIFramework-vX.X\Lua` inside it.
+
 ## Something went wrong?
 
 The framework writes a log file next to the game:
@@ -69,7 +74,7 @@ The framework writes a log file next to the game:
 The Sims 2 Legacy Collection\EP9\TSBin\Sims2UIFramework.log
 ```
 
-Please open bug reports in this github if you find bugs!!
+Please open bug reports in this github if you find bugs!! or alternatively join my [Discord](https://discord.gg/XtcNZgvMMG)
 
 
 ## Uninstalling
