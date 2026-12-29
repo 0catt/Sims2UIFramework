@@ -1,4 +1,5 @@
-REQUIRES TS2Extender, make sure you have the latest version
+FOR RPC users, download RPC-Experimental version of the Framwork, if you haven't already. Keep in mind you could have issues, report them on my discord or on github directly.
+
 Follow install instruction from the GitHub repo https://github.com/0catt/Sims2UIFramework/blob/master/documentation/installing.md
 
 
