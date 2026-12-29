@@ -64,7 +64,7 @@ A test window should open. You can delete `uitest.lua` afterwards.
 ## RPC
 There is a new experimental framework version for RPC users, keep in mind like the name says, that you could have bugs, if you do please report them on my [Discord](https://discord.gg/XtcNZgvMMG)
 Install process is similar to what is explained above, with the difference is that the `.asi` has to be placed inside `TSBin\mods`.
-If the Lua folder inside `Documents\EA Games\The Sims 2 Legacy\Lua` doesn't exist, create it and place the contents of `Sims2UIFramework-vX.X\Lua` inside it.
+If the Lua folder inside `Documents\EA Games\The Sims 2 ...\Lua` doesn't exist, create it and place the contents of `Sims2UIFramework-vX.X\Lua` inside it.
 
 ## Something went wrong?
 
