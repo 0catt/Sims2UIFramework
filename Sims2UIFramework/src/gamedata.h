@@ -65,6 +65,8 @@ namespace GameData
                 { "UIServiceManager", 0x020E031, "55 8B EC 51 A1 ?? ?? ?? ?? 85 C0 75 1C 8D 4D FC E8" },
                 { "WindowManager", 0x09C5BD6, "55 8B EC 51 A1 ?? ?? ?? ?? 85 C0 75 1D 8D 4D FC E8" },
                 { "RenderSimThumbnail", 0x0729F2E, "B8 ?? ?? ?? ?? E8 ?? ?? ?? ?? 83 EC 3C 53 56 57 8B D9 E8" },
+                { "NeighborhoodService", 0x020DDE0, "A1 ?? ?? ?? ?? 85 C0 75 11 E8 0D 00 00 00 8B C8 8B 10 FF 52 5C A3 ?? ?? ?? ?? C3" },
+                { "GetLotName", 0x0473F50, "8B 44 24 0C 85 C0 75 0C E8 ?? ?? ?? ?? 8B C8 8B 10 FF 52 18 8B 10 8B C8 56 57 FF 52 20" },
             };
         }
 
@@ -90,6 +92,8 @@ namespace GameData
                 { "UIServiceManager", 0x020E301, "55 8B EC 51 A1 ?? ?? ?? ?? 85 C0 75 1C 8D 4D FC E8" },
                 { "WindowManager", 0x0B61416, "55 8B EC 51 A1 ?? ?? ?? ?? 85 C0 75 1D 8D 4D FC E8" },
                 { "RenderSimThumbnail", 0x072A16E, "B8 ?? ?? ?? ?? E8 ?? ?? ?? ?? 83 EC 3C 53 56 57 8B D9 E8" },
+                { "NeighborhoodService", 0x020E0B0, "A1 ?? ?? ?? ?? 85 C0 75 11 E8 0D 00 00 00 8B C8 8B 10 FF 52 5C A3 ?? ?? ?? ?? C3" },
+                { "GetLotName", 0x0474220, "8B 44 24 0C 85 C0 75 0C E8 ?? ?? ?? ?? 8B C8 8B 10 FF 52 18 8B 10 8B C8 56 57 FF 52 20" },
             };
         }
 
@@ -133,6 +137,8 @@ namespace GameData
                 { "RenderSimThumbnail", 0x0040E50, "B8 ?? ?? ?? ?? E8 12 BA A1 00 83 EC 3C 53 56 8B F1 57 89 75 E8 E8 FB 8C" },
                 { "GetMainToolbar", 0x0399A38, "55 8B EC 51 83 3D ?? ?? ?? ?? 00 75 17 8D 4D FC E8 AD FE FF FF 8B 00 8D" },
                 { "StringConstructor", 0x0004E47, "56 8B F1 8D 4E 04 E8 0B FF FF FF 83 66 10 00 C7 06 ?? ?? ?? ?? 8B C6 5E" },
+                { "NeighborhoodService", 0x0399B65, "A1 ?? ?? ?? ?? 85 C0 75 11 E8 9A FE FF FF 8B 10 8B C8 FF 52 5C A3 ?? ?? ?? ?? C3" },
+                { "GetLotName", 0x0447970, "8B 44 24 0C 85 C0 75 0C E8 ?? ?? ?? ?? 8B 10 8B C8 FF 52 18 8B 10 53 56 57 8B C8 FF 52 20" },
             };
         }
     }
@@ -159,7 +165,8 @@ namespace GameData
         constexpr Method AddRef = { 1, { 0x018E960, 0x01B9B92, 0x018EC10 } };
         constexpr Method Release = { 2, { 0x01AD37A, 0x000CCC9, 0x01AD64A } };
         constexpr Method FromChar = { 4, { 0x01ACF84, 0x000E018, 0x01AD254 } };
-        constexpr Method Methods[] = { AddRef, Release, FromChar };
+        constexpr Method ToChar = { 5, { 0x01ACD4F, 0x000FE7B, 0x01AD01F } };
+        constexpr Method Methods[] = { AddRef, Release, FromChar, ToChar };
     }
 
     namespace Dialog
@@ -359,6 +366,13 @@ namespace GameData
         constexpr Method ParseFile = { 6, { 0x085B704, 0x079C7A9, 0x09F6F54 } };
         constexpr Method ParseKey = { 7, { 0x085B73D, 0x079C7D8, 0x09F6F8D } };
         constexpr Method Methods[] = { ParseFile, ParseKey };
+    }
+
+    namespace Neighborhood
+    {
+        constexpr Rva GetService = { 0x020DDE0, 0x0399B65, 0x020E0B0 };
+        constexpr int CurrentSlot = 6;
+        constexpr Rva GetLotName = { 0x0473F50, 0x0447970, 0x0474220 };
     }
 
     namespace Resources

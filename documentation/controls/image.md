@@ -15,7 +15,7 @@ Shows an image: one of the game's, or a file of your own.
 
 Images come from the game's files. Package mods can also add them and be referenced here
 
-To find the keys of the game's images, use the [export-game-images](../../tools/export-game-images) tool.
+To find the keys of the game's images, use the [export-game-images](../../tools/export-game-images) tool. To show a lot's thumbnail, see [Lot Thumbnails](../lot-thumbnails.md).
 
 Files can be PNG, TGA, BMP or JPG. With `edge = false` the picture is not resized, so give the control the picture's size. A file is loaded once and cached. If you change it, use `reloadlua`.
 

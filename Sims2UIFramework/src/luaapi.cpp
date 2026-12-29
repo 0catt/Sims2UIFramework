@@ -1,3 +1,13 @@
+/*
+* Sims2UIFramework - luaapi.cpp
+*
+* Wraps the game's Lua interface object so that it can push, read and call Lua values.
+*
+*
+* Copyright (c) 2026 0Catt
+* Licensed under the MIT License. See LICENSE for details.
+*/
+
 #include "luaapi.h"
 #include "game.h"
 #include "gamedata.h"
@@ -9,7 +19,7 @@ namespace
 {
 	namespace Api = GameData::LuaInterface;
 
-
+	//read the vtable pointer and checks it against the ones in gamedata.h. 2 per game version because there are 2 interface classes with the same methods.
 	bool KnownVtable(void* lua)
 	{
 		uintptr_t vtable = *static_cast<uintptr_t*>(lua);

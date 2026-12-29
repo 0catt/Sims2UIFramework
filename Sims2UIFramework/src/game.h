@@ -54,6 +54,7 @@ namespace Game
 
     void* MakeString(const char* text);
     void ReleaseString(void* text);
+    const char* StringText(void* text);
 
     void* GetChild(void* window, uint32_t childId, uint32_t interfaceId);
     void AddRef(void* object);
